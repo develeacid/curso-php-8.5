@@ -1,11 +1,13 @@
 <?php
 /**
- * Fase 1 — Commit 2: Variables y tipos de datos
+ * Fase 1 — Commit 3: Estructuras de control
  *
- * Conceptos: variables, strings, integers, booleans, arrays asociativos
+ * Conceptos: array indexado, foreach, if/else, operador ternario
  *
- * En PHP las variables empiezan con $ y no necesitan declarar tipo.
- * Un array asociativo es como un diccionario: clave => valor.
+ * Antes teníamos $task1, $task2... por separado y el HTML repetido 5 veces.
+ * Ahora agrupamos todas las tareas en un solo array $tasks y usamos
+ * foreach para recorrerlo. Con if/else controlamos las clases CSS
+ * y el atributo checked según el estado de cada tarea.
  */
 
 // -- Configuración de la página --
@@ -13,51 +15,65 @@ $appName = 'Todo App';
 $appSubtitle = 'Gestiona tus tareas de forma sencilla';
 $currentYear = 2026;
 
-// -- Datos de las tareas (arrays asociativos) --
-$task1 = [
-    'id' => 1,
-    'title' => 'Aprender sintaxis basica de PHP',
-    'description' => 'Variables, tipos de datos y operadores',
-    'date' => '2026-03-24',
-    'completed' => false,
+// -- Datos de las tareas (array de arrays asociativos) --
+$tasks = [
+    [
+        'id' => 1,
+        'title' => 'Aprender sintaxis basica de PHP',
+        'description' => 'Variables, tipos de datos y operadores',
+        'date' => '2026-03-24',
+        'completed' => false,
+    ],
+    [
+        'id' => 2,
+        'title' => 'Estructuras de control',
+        'description' => 'Condicionales, bucles y switch',
+        'date' => '2026-03-24',
+        'completed' => false,
+    ],
+    [
+        'id' => 3,
+        'title' => 'Instalar PHP y configurar entorno',
+        'description' => 'Descargar PHP 8.5 y configurar PATH',
+        'date' => '2026-03-23',
+        'completed' => true,
+    ],
+    [
+        'id' => 4,
+        'title' => 'Crear repositorio del proyecto',
+        'description' => 'Inicializar Git y estructura de carpetas',
+        'date' => '2026-03-22',
+        'completed' => true,
+    ],
+    [
+        'id' => 5,
+        'title' => 'Conectar a base de datos MySQL',
+        'description' => 'Configurar PDO y crear tablas',
+        'date' => '2026-03-25',
+        'completed' => false,
+    ],
 ];
 
-$task2 = [
-    'id' => 2,
-    'title' => 'Estructuras de control',
-    'description' => 'Condicionales, bucles y switch',
-    'date' => '2026-03-24',
-    'completed' => false,
-];
+// -- Estadísticas calculadas con estructuras de control --
+// Inicializamos contadores en 0 antes de recorrer el array
+$totalTasks = 0;
+$completedTasks = 0;
 
-$task3 = [
-    'id' => 3,
-    'title' => 'Instalar PHP y configurar entorno',
-    'description' => 'Descargar PHP 8.5 y configurar PATH',
-    'date' => '2026-03-23',
-    'completed' => true,
-];
+// foreach recorre cada elemento del array $tasks
+// En cada vuelta, $task contiene un array asociativo con los datos de una tarea
+foreach ($tasks as $task) {
+    // Incrementamos el total por cada tarea que encontramos
+    $totalTasks++;
 
-$task4 = [
-    'id' => 4,
-    'title' => 'Crear repositorio del proyecto',
-    'description' => 'Inicializar Git y estructura de carpetas',
-    'date' => '2026-03-22',
-    'completed' => true,
-];
+    // if evalúa una condición: si $task['completed'] es true, entra al bloque
+    // Los booleans (true/false) se evalúan directamente, no necesitan comparación
+    if ($task['completed']) {
+        $completedTasks++;
+    }
+}
 
-$task5 = [
-    'id' => 5,
-    'title' => 'Conectar a base de datos MySQL',
-    'description' => 'Configurar PDO y crear tablas',
-    'date' => '2026-03-25',
-    'completed' => false,
-];
-
-// -- Estadísticas (integers) --
-$totalTasks = 5;
-$completedTasks = 2;
-$pendingTasks = 3;
+// Calculamos las pendientes restando: no necesitamos otro foreach
+$pendingTasks = $totalTasks - $completedTasks;
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -126,87 +142,45 @@ $pendingTasks = 3;
             <button class="filters__btn" data-filter="completed">Completadas</button>
         </section>
 
-        <!-- Lista de tareas -->
+        <!--
+            Lista de tareas generada con foreach
+            En las vistas PHP usamos la "sintaxis alternativa":
+                foreach(): ... endforeach;  en vez de foreach() { ... }
+                if(): ... endif;            en vez de if() { ... }
+            Esto hace el HTML más legible cuando se mezcla con PHP.
+        -->
         <section class="task-list" id="taskList">
-            <article class="task-item">
+            <?php // foreach recorre $tasks; en cada vuelta $task es una tarea ?>
+            <?php foreach ($tasks as $task): ?>
+            <?php
+                // if con sintaxis alternativa: añade la clase --completed solo si la tarea está completada
+                // Esto cambia el estilo visual (texto tachado, color gris)
+            ?>
+            <article class="task-item<?php if ($task['completed']): ?> task-item--completed<?php endif; ?>">
                 <div class="task-item__check">
-                    <input type="checkbox" id="task<?= $task1['id'] ?>" class="task-item__checkbox">
-                    <label for="task<?= $task1['id'] ?>" class="task-item__checkmark"></label>
+                    <?php
+                        // Operador ternario: condición ? valor_si_true : valor_si_false
+                        // Es un if/else en una sola línea, útil para atributos HTML
+                    ?>
+                    <input
+                        type="checkbox"
+                        id="task<?= $task['id'] ?>"
+                        class="task-item__checkbox"
+                        <?= $task['completed'] ? 'checked' : '' ?>
+                    >
+                    <label for="task<?= $task['id'] ?>" class="task-item__checkmark"></label>
                 </div>
                 <div class="task-item__content">
-                    <h3 class="task-item__title"><?= $task1['title'] ?></h3>
-                    <p class="task-item__description"><?= $task1['description'] ?></p>
-                    <span class="task-item__date"><?= $task1['date'] ?></span>
+                    <h3 class="task-item__title"><?= $task['title'] ?></h3>
+                    <p class="task-item__description"><?= $task['description'] ?></p>
+                    <span class="task-item__date"><?= $task['date'] ?></span>
                 </div>
                 <div class="task-item__actions">
                     <button class="btn btn--small btn--edit" title="Editar">Editar</button>
                     <button class="btn btn--small btn--danger" title="Eliminar">Eliminar</button>
                 </div>
             </article>
-
-            <article class="task-item">
-                <div class="task-item__check">
-                    <input type="checkbox" id="task<?= $task2['id'] ?>" class="task-item__checkbox">
-                    <label for="task<?= $task2['id'] ?>" class="task-item__checkmark"></label>
-                </div>
-                <div class="task-item__content">
-                    <h3 class="task-item__title"><?= $task2['title'] ?></h3>
-                    <p class="task-item__description"><?= $task2['description'] ?></p>
-                    <span class="task-item__date"><?= $task2['date'] ?></span>
-                </div>
-                <div class="task-item__actions">
-                    <button class="btn btn--small btn--edit" title="Editar">Editar</button>
-                    <button class="btn btn--small btn--danger" title="Eliminar">Eliminar</button>
-                </div>
-            </article>
-
-            <article class="task-item task-item--completed">
-                <div class="task-item__check">
-                    <input type="checkbox" id="task<?= $task3['id'] ?>" class="task-item__checkbox" checked>
-                    <label for="task<?= $task3['id'] ?>" class="task-item__checkmark"></label>
-                </div>
-                <div class="task-item__content">
-                    <h3 class="task-item__title"><?= $task3['title'] ?></h3>
-                    <p class="task-item__description"><?= $task3['description'] ?></p>
-                    <span class="task-item__date"><?= $task3['date'] ?></span>
-                </div>
-                <div class="task-item__actions">
-                    <button class="btn btn--small btn--edit" title="Editar">Editar</button>
-                    <button class="btn btn--small btn--danger" title="Eliminar">Eliminar</button>
-                </div>
-            </article>
-
-            <article class="task-item task-item--completed">
-                <div class="task-item__check">
-                    <input type="checkbox" id="task<?= $task4['id'] ?>" class="task-item__checkbox" checked>
-                    <label for="task<?= $task4['id'] ?>" class="task-item__checkmark"></label>
-                </div>
-                <div class="task-item__content">
-                    <h3 class="task-item__title"><?= $task4['title'] ?></h3>
-                    <p class="task-item__description"><?= $task4['description'] ?></p>
-                    <span class="task-item__date"><?= $task4['date'] ?></span>
-                </div>
-                <div class="task-item__actions">
-                    <button class="btn btn--small btn--edit" title="Editar">Editar</button>
-                    <button class="btn btn--small btn--danger" title="Eliminar">Eliminar</button>
-                </div>
-            </article>
-
-            <article class="task-item">
-                <div class="task-item__check">
-                    <input type="checkbox" id="task<?= $task5['id'] ?>" class="task-item__checkbox">
-                    <label for="task<?= $task5['id'] ?>" class="task-item__checkmark"></label>
-                </div>
-                <div class="task-item__content">
-                    <h3 class="task-item__title"><?= $task5['title'] ?></h3>
-                    <p class="task-item__description"><?= $task5['description'] ?></p>
-                    <span class="task-item__date"><?= $task5['date'] ?></span>
-                </div>
-                <div class="task-item__actions">
-                    <button class="btn btn--small btn--edit" title="Editar">Editar</button>
-                    <button class="btn btn--small btn--danger" title="Eliminar">Eliminar</button>
-                </div>
-            </article>
+            <?php endforeach; // Fin del bucle: vuelve arriba con la siguiente tarea ?>
         </section>
     </main>
 
