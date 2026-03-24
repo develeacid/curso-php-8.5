@@ -1,59 +1,44 @@
 <?php
 /**
- * Fase 2 — Commit 7: Controladores y Vistas
+ * Fase 2 — Commit 8: Modelos
  *
- * ¿Qué es un Controlador?
- * Es el "cerebro" de la aplicación. Recibe la petición del usuario,
- * procesa los datos (usando funciones o modelos) y decide qué vista mostrar.
+ * ¿Qué cambió respecto al commit anterior?
  *
- * El controlador NO contiene HTML. Solo prepara los datos y los pasa a la vista.
+ * Antes:
+ *   - Usábamos funciones sueltas (countTotalTasks, filterTasks...)
+ *   - Los datos venían de un archivo separado (data.php)
+ *   - Necesitábamos "global" para acceder a variables de configuración
  *
- * Flujo MVC:
- *   1. El usuario hace una petición (ej. visita la página)
- *   2. El front controller (public/index.php) llama al controlador
- *   3. El controlador obtiene los datos y calcula lo necesario
- *   4. El controlador carga la vista, pasándole los datos preparados
- *   5. La vista genera el HTML que ve el usuario
- */
-
-/**
- * Controlador de tareas.
- *
- * Por ahora es una función. En el próximo commit lo refactorizaremos
- * para usar una clase Modelo en vez de funciones sueltas.
- * Cada función del controlador se llama "acción" y corresponde a una página.
+ * Ahora:
+ *   - Usamos la clase Task (el Modelo) que agrupa datos + lógica
+ *   - Creamos un objeto con: $taskModel = new Task()
+ *   - Llamamos métodos del objeto: $taskModel->getAll(), $taskModel->countTotal()
+ *   - Ya no necesitamos data.php ni functions.php para las tareas
  */
 
 /**
  * Acción: listar todas las tareas.
  *
- * Esta función:
- *   1. Carga los datos (require data.php)
- *   2. Calcula las estadísticas usando las funciones de functions.php
- *   3. Carga la vista tasks/index.php, que tiene acceso a las variables definidas aquí
- *
- * @param string $basePath — ruta raíz del proyecto (todo-app/)
+ * @param string $basePath — ruta raíz del proyecto
  */
 function taskIndex(string $basePath): void
 {
-    // Las variables definidas fuera de una función (en config.php) son "globales".
-    // Dentro de una función, PHP NO las ve por defecto — hay que traerlas con "global".
-    // Esto es por seguridad: cada función tiene su propio "scope" (ámbito de variables).
+    // Traemos las variables de configuración al scope de esta función
     global $appName, $appSubtitle, $currentYear;
 
-    // 1. Obtener los datos
-    require $basePath . '/includes/data.php';
+    // Creamos una instancia del modelo Task.
+    // "new Task()" ejecuta el constructor, que carga los datos internamente.
+    // Ya no necesitamos require de data.php — el modelo gestiona sus propios datos.
+    $taskModel = new Task();
 
-    // 2. Preparar los datos para la vista
-    // Estas variables estarán disponibles dentro de la vista gracias al scope de PHP:
-    // cuando haces include/require dentro de una función, el archivo incluido
-    // tiene acceso a las variables locales de esa función.
-    $totalTasks = countTotalTasks($tasks);
-    $completedTasks = countCompletedTasks($tasks);
-    $pendingTasks = countPendingTasks($tasks);
+    // Obtenemos los datos llamando a los métodos del modelo.
+    // Nota la sintaxis: $objeto->método()
+    // El operador -> accede a propiedades y métodos de un objeto.
+    $tasks = $taskModel->getAll();
+    $totalTasks = $taskModel->countTotal();
+    $completedTasks = $taskModel->countCompleted();
+    $pendingTasks = $taskModel->countPending();
 
-    // 3. Cargar la vista (el HTML)
-    // La vista tiene acceso a: $basePath, $appName, $appSubtitle, $currentYear,
-    // $tasks, $totalTasks, $completedTasks, $pendingTasks
+    // Cargamos la vista — las variables definidas aquí estarán disponibles en ella
     require $basePath . '/app/views/tasks/index.php';
 }

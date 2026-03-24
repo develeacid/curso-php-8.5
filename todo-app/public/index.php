@@ -1,31 +1,30 @@
 <?php
 /**
- * Fase 2 — Commit 7: Controladores y Vistas
+ * Fase 2 — Commit 8: Modelos (MVC completo)
  *
- * Conceptos: MVC (Modelo-Vista-Controlador), separación de responsabilidades
+ * Conceptos: clases, objetos, new, $this, public/private, constructor
  *
- * Antes: public/index.php hacía TODO (cargar datos, calcular, mostrar HTML).
- * Ahora: public/index.php solo inicializa y delega al controlador.
+ * Ahora tenemos el patrón MVC completo:
+ *   - Modelo (app/models/Task.php): clase que gestiona los datos y la lógica
+ *   - Vista (app/views/tasks/index.php): genera el HTML
+ *   - Controlador (app/controllers/TaskController.php): orquesta modelo y vista
  *
- * Flujo de una petición:
- *   1. El navegador pide http://localhost:8000/
- *   2. public/index.php (este archivo) recibe la petición
- *   3. Carga la configuración y las funciones necesarias
- *   4. Llama al controlador: taskIndex()
- *   5. El controlador prepara los datos y carga la vista
- *   6. La vista genera el HTML completo que ve el usuario
+ * ¿Qué cambió?
+ *   - Ya no necesitamos includes/functions.php (la lógica está en el modelo)
+ *   - Ya no necesitamos includes/data.php (los datos están en el modelo)
+ *   - El modelo agrupa datos + funciones en una sola clase
  *
  * Estructura MVC:
  *   todo-app/
  *   ├── app/
  *   │   ├── controllers/
- *   │   │   └── TaskController.php  ← Lógica (prepara datos)
+ *   │   │   └── TaskController.php  ← Controlador (orquesta)
+ *   │   ├── models/
+ *   │   │   └── Task.php            ← Modelo (datos + lógica)
  *   │   └── views/
- *   │       └── tasks/index.php     ← Vista (genera el HTML)
+ *   │       └── tasks/index.php     ← Vista (HTML)
  *   ├── includes/
- *   │   ├── config.php              ← Configuración
- *   │   ├── functions.php           ← Funciones reutilizables
- *   │   └── data.php                ← Datos (fuente estática)
+ *   │   └── config.php              ← Configuración
  *   └── public/
  *       └── index.php               ← Front Controller (este archivo)
  */
@@ -33,11 +32,11 @@
 // Ruta base del proyecto
 $basePath = dirname(__DIR__);
 
-// Cargar configuración y funciones
+// Cargar configuración
 require $basePath . '/includes/config.php';
-require_once $basePath . '/includes/functions.php';
 
-// Cargar el controlador de tareas
+// Cargar el modelo y el controlador
+require_once $basePath . '/app/models/Task.php';
 require_once $basePath . '/app/controllers/TaskController.php';
 
 // Ejecutar la acción del controlador
