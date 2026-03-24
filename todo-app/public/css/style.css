@@ -1,28 +1,87 @@
 /* ============================================
-   Variables CSS
+   Branding — Sistema de diseño
+   ============================================
+   Todo App usa variables CSS (custom properties) como "design tokens".
+   Los design tokens son los valores fundamentales del sistema visual:
+   colores, tipografía, espaciado, sombras, etc.
+
+   ¿Por qué variables CSS?
+   1. Un solo lugar para cambiar: modificas --color-primary y TODA la app cambia
+   2. Consistencia: todos los componentes usan los mismos valores
+   3. Temas: puedes crear dark mode simplemente cambiando las variables
+   4. Documentación viva: las variables SON la guía de estilo
+
+   La sintaxis es:  --nombre: valor;
+   Se usan con:     var(--nombre)
    ============================================ */
+
+/* Google Fonts — Inter
+   @import carga la fuente desde los servidores de Google.
+   Inter es una tipografía diseñada específicamente para pantallas:
+   alta legibilidad, números tabulares, y soporte completo de caracteres.
+   Los pesos 400 (normal), 500 (medium), 600 (semibold), 700 (bold), 800 (extrabold).
+*/
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
 :root {
-    --color-primary: #4f46e5;
-    --color-primary-dark: #4338ca;
-    --color-success: #16a34a;
-    --color-success-light: #dcfce7;
+    /* -- Colores principales --
+       La paleta parte de un azul-violeta (indigo) como color principal.
+       Cada color tiene variantes: base, dark (hover), light (fondos sutiles). */
+    --color-primary: #6366f1;
+    --color-primary-dark: #4f46e5;
+    --color-primary-light: #e0e7ff;
+
+    /* -- Colores semánticos --
+       Comunican significado: verde = éxito, amarillo = atención, rojo = peligro */
+    --color-success: #10b981;
+    --color-success-light: #d1fae5;
     --color-warning: #f59e0b;
     --color-warning-light: #fef3c7;
-    --color-danger: #dc2626;
+    --color-danger: #ef4444;
     --color-danger-light: #fee2e2;
 
-    --color-bg: #f1f5f9;
+    /* -- Neutros --
+       La escala de grises para fondos, textos y bordes.
+       Van del más claro (bg) al más oscuro (text). */
+    --color-bg: #f8fafc;
     --color-surface: #ffffff;
-    --color-text: #1e293b;
+    --color-text: #0f172a;
     --color-text-light: #64748b;
     --color-border: #e2e8f0;
 
+    /* -- Tipografía -- */
+    --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-size-xs: 0.75rem;
+    --font-size-sm: 0.8125rem;
+    --font-size-base: 0.9375rem;
+    --font-size-lg: 1.25rem;
+    --font-size-xl: 1.875rem;
+
+    /* -- Espaciado (múltiplos de 4px) -- */
+    --space-xs: 0.25rem;
+    --space-sm: 0.5rem;
+    --space-md: 1rem;
+    --space-lg: 1.5rem;
+    --space-xl: 2rem;
+    --space-2xl: 3rem;
+
+    /* -- Bordes redondeados -- */
+    --radius-sm: 6px;
     --radius: 8px;
     --radius-lg: 12px;
-    --shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
+    --radius-full: 9999px;
 
-    --font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    /* -- Sombras (elevación) --
+       Cuanto más sombra, más "elevado" se ve el elemento. */
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07), 0 2px 4px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1), 0 4px 6px rgba(0, 0, 0, 0.05);
+
+    /* -- Transiciones -- */
+    --transition-fast: 150ms ease;
+    --transition-base: 200ms ease;
+    --transition-slow: 300ms ease-in-out;
 }
 
 /* ============================================
@@ -38,12 +97,16 @@
 
 body {
     font-family: var(--font-family);
+    font-size: var(--font-size-base);
     background-color: var(--color-bg);
     color: var(--color-text);
     line-height: 1.6;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    /* font-smoothing mejora la renderización de la tipografía en macOS */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 .container {
@@ -57,16 +120,17 @@ body {
    Header
    ============================================ */
 .header {
-    background-color: var(--color-primary);
+    background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
     color: #fff;
-    padding: 2rem 0;
+    padding: var(--space-xl) 0;
     text-align: center;
 }
 
 .header__title {
-    font-size: 2rem;
-    font-weight: 700;
-    margin-bottom: 0.25rem;
+    font-size: var(--font-size-xl);
+    font-weight: 800;
+    margin-bottom: var(--space-xs);
+    letter-spacing: -0.02em;
 }
 
 .header__top {
@@ -93,8 +157,9 @@ body {
 }
 
 .header__subtitle {
-    font-size: 1rem;
-    opacity: 0.85;
+    font-size: var(--font-size-base);
+    opacity: 0.8;
+    font-weight: 400;
 }
 
 /* ============================================
@@ -187,17 +252,18 @@ body {
     padding: 0.65rem 0.85rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    font-size: 0.95rem;
+    font-size: var(--font-size-base);
     font-family: var(--font-family);
     color: var(--color-text);
-    transition: border-color 0.2s;
+    background-color: var(--color-surface);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .task-form__input:focus,
 .task-form__textarea:focus {
     outline: none;
     border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
 }
 
 .task-form__textarea {
@@ -218,7 +284,8 @@ body {
     font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.2s, transform 0.1s;
+    text-decoration: none;
+    transition: background-color var(--transition-fast), transform 100ms ease-out, box-shadow var(--transition-fast);
 }
 
 .btn:active {
@@ -300,16 +367,17 @@ body {
 .task-item {
     display: flex;
     align-items: flex-start;
-    gap: 1rem;
+    gap: var(--space-md);
     background-color: var(--color-surface);
     border-radius: var(--radius);
-    padding: 1rem 1.25rem;
-    box-shadow: var(--shadow);
-    transition: box-shadow 0.2s;
+    padding: var(--space-md) var(--space-lg);
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow var(--transition-base), transform var(--transition-base);
 }
 
 .task-item:hover {
     box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
 }
 
 .task-item--completed .task-item__title {
