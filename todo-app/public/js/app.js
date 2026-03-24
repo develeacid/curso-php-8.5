@@ -423,4 +423,90 @@ document.addEventListener('DOMContentLoaded', function () {
         newTask.classList.add('animate-scale-in');
     }
 
+    // ================================================================
+    // Dark Mode
+    // ================================================================
+
+    /**
+     * Flujo del dark mode:
+     *   1. Al cargar la página, detectamos la preferencia (localStorage > sistema)
+     *   2. Aplicamos el tema añadiendo data-theme="dark" al <html>
+     *   3. El usuario puede cambiar con el botón toggle
+     *   4. Guardamos su elección en localStorage para futuras visitas
+     *
+     * localStorage: almacenamiento persistente en el navegador (clave-valor).
+     *   - localStorage.setItem('clave', 'valor') → guardar
+     *   - localStorage.getItem('clave') → leer (devuelve null si no existe)
+     *   - Persiste incluso al cerrar el navegador
+     *   - Solo almacena strings (no objetos ni números directamente)
+     *   - Máximo ~5MB por dominio
+     *
+     * window.matchMedia(): ejecuta una media query desde JavaScript.
+     *   window.matchMedia('(prefers-color-scheme: dark)').matches → true/false
+     *   Es como hacer @media (prefers-color-scheme: dark) pero desde JS.
+     */
+
+    var themeToggle = document.getElementById('themeToggle');
+    var themeIcon = themeToggle ? themeToggle.querySelector('.theme-toggle__icon') : null;
+
+    /**
+     * Detectar la preferencia inicial:
+     *   1. Si hay valor en localStorage, usarlo (el usuario eligió manualmente)
+     *   2. Si no, usar la preferencia del sistema operativo
+     */
+    function getPreferredTheme() {
+        var stored = localStorage.getItem('theme');
+        if (stored) return stored;
+
+        // prefers-color-scheme detecta si el SO está en modo oscuro
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        return prefersDark ? 'dark' : 'light';
+    }
+
+    /**
+     * Aplicar el tema al documento.
+     *
+     * document.documentElement es el elemento <html>.
+     * setAttribute() añade o modifica un atributo:
+     *   <html data-theme="dark">  ← esto activa las variables CSS oscuras
+     */
+    function applyTheme(theme) {
+        if (theme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+            document.documentElement.removeAttribute('data-theme');
+        }
+
+        // Actualizar el ícono del toggle
+        if (themeIcon) {
+            themeIcon.textContent = theme === 'dark' ? '🌙' : '☀️';
+        }
+    }
+
+    // Aplicar tema al cargar
+    var currentTheme = getPreferredTheme();
+    applyTheme(currentTheme);
+
+    // Toggle al hacer click
+    if (themeToggle) {
+        themeToggle.addEventListener('click', function () {
+            currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            applyTheme(currentTheme);
+            localStorage.setItem('theme', currentTheme);
+        });
+    }
+
+    /**
+     * Escuchar cambios en la preferencia del sistema.
+     *
+     * Si el usuario cambia el tema del SO mientras tiene la app abierta,
+     * y NO ha elegido manualmente un tema, actualizamos automáticamente.
+     */
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
+        if (!localStorage.getItem('theme')) {
+            currentTheme = e.matches ? 'dark' : 'light';
+            applyTheme(currentTheme);
+        }
+    });
+
 });

@@ -85,6 +85,113 @@
 }
 
 /* ============================================
+   Dark Mode
+   ============================================
+   ¿Cómo funciona?
+   1. Las variables de color están en :root (tema claro por defecto)
+   2. [data-theme="dark"] sobreescribe SOLO las variables de color
+   3. Todos los componentes usan var(--color-*), así que cambian automáticamente
+   4. JavaScript añade/quita el atributo data-theme en <html>
+
+   Esta es la ventaja de usar variables CSS: no necesitamos duplicar
+   las reglas de cada componente. Solo redefinimos los valores.
+
+   Flujo de prioridad (cascada):
+     1. prefers-color-scheme: preferencia del sistema operativo del usuario
+     2. localStorage: si el usuario eligió manualmente un tema, lo respetamos
+     3. Toggle: el usuario puede cambiar en cualquier momento
+
+   prefers-color-scheme: media query que detecta si el SO está en modo oscuro.
+   Solo se usa como DEFAULT — si el usuario elige manualmente, localStorage gana.
+   ============================================ */
+[data-theme="dark"] {
+    /* Invertimos la escala: los fondos pasan a ser oscuros, los textos claros.
+       El primary se mantiene similar pero más brillante para contraste. */
+    --color-primary: #818cf8;
+    --color-primary-dark: #6366f1;
+    --color-primary-light: #312e81;
+
+    --color-success: #34d399;
+    --color-success-light: #064e3b;
+    --color-warning: #fbbf24;
+    --color-warning-light: #78350f;
+    --color-danger: #fca5a5;
+    --color-danger-light: #7f1d1d;
+
+    /* Colores de texto para botones en dark mode (más legibles) */
+    --color-edit-text: #fcd34d;
+    --color-danger-text: #fca5a5;
+
+    --color-bg: #0f172a;
+    --color-surface: #1e293b;
+    --color-text: #f1f5f9;
+    --color-text-light: #94a3b8;
+    --color-border: #334155;
+
+    /* Sombras más sutiles en dark mode (el fondo ya es oscuro) */
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5), 0 4px 6px rgba(0, 0, 0, 0.3);
+
+    /* color-scheme le dice al navegador que estamos en dark mode.
+       Esto afecta scrollbars, inputs nativos, etc. */
+    color-scheme: dark;
+}
+
+/* Transición suave al cambiar de tema.
+   Aplicamos transition a background-color y color en TODO el body.
+   Así el cambio de claro a oscuro (o viceversa) no es brusco. */
+body {
+    transition: background-color var(--transition-slow), color var(--transition-slow);
+}
+
+/* Los componentes con fondo también necesitan transición */
+.header,
+.stats__card,
+.task-form,
+.task-item,
+.footer,
+.filters__btn,
+.task-form__input,
+.task-form__textarea {
+    transition: background-color var(--transition-slow), color var(--transition-slow),
+                border-color var(--transition-slow), box-shadow var(--transition-slow);
+}
+
+/* ============================================
+   Toggle de tema (switch)
+   ============================================ */
+.theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+    color: inherit;
+    background: none;
+    border: none;
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius);
+    transition: background-color var(--transition-fast);
+}
+
+.theme-toggle:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+/* El ícono rota al cambiar de tema */
+.theme-toggle__icon {
+    display: inline-block;
+    font-size: 1.1rem;
+    transition: transform var(--transition-slow);
+}
+
+[data-theme="dark"] .theme-toggle__icon {
+    transform: rotate(180deg);
+}
+
+/* ============================================
    Reset y Box Model
    ============================================
    ¿Qué es el Box Model?
@@ -485,7 +592,7 @@ body {
 
 .btn--edit {
     background-color: var(--color-warning-light);
-    color: #92400e;
+    color: var(--color-edit-text, #92400e);
 }
 
 .btn--edit:hover {
@@ -495,7 +602,7 @@ body {
 
 .btn--danger {
     background-color: var(--color-danger-light);
-    color: var(--color-danger);
+    color: var(--color-danger-text, #dc2626);
 }
 
 .btn--danger:hover {

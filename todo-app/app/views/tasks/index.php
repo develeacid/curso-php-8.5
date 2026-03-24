@@ -21,6 +21,9 @@
             <div class="header__top">
                 <h1 class="header__title"><?= $appName ?></h1>
                 <div class="header__user">
+                    <button id="themeToggle" class="theme-toggle" aria-label="Cambiar tema">
+                        <span class="theme-toggle__icon">☀️</span>
+                    </button>
                     <span>Hola, <?= $_SESSION['user_name'] ?? 'Usuario' ?></span>
                     <a href="?action=logout" class="btn btn--small">Cerrar sesión</a>
                 </div>
