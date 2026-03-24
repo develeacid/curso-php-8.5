@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App - Gestión de Tareas</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="header__title">Todo App</h1>
+            <p class="header__subtitle">Gestiona tus tareas de forma sencilla</p>
+        </div>
+    </header>
+
+    <main class="container main">
+        <!-- Estadísticas -->
+        <section class="stats">
+            <div class="stats__card">
+                <span class="stats__number">5</span>
+                <span class="stats__label">Total</span>
+            </div>
+            <div class="stats__card stats__card--success">
+                <span class="stats__number">2</span>
+                <span class="stats__label">Completadas</span>
+            </div>
+            <div class="stats__card stats__card--warning">
+                <span class="stats__number">3</span>
+                <span class="stats__label">Pendientes</span>
+            </div>
+        </section>
+
+        <!-- Formulario de nueva tarea -->
+        <section class="task-form">
+            <h2 class="task-form__title">Nueva tarea</h2>
+            <form id="taskForm" class="task-form__form">
+                <div class="task-form__group">
+                    <label for="taskTitle" class="task-form__label">Titulo</label>
+                    <input
+                        type="text"
+                        id="taskTitle"
+                        class="task-form__input"
+                        placeholder="Escribe una nueva tarea..."
+                        required
+                    >
+                </div>
+                <div class="task-form__group">
+                    <label for="taskDescription" class="task-form__label">Descripcion</label>
+                    <textarea
+                        id="taskDescription"
+                        class="task-form__textarea"
+                        placeholder="Descripcion opcional..."
+                        rows="3"
+                    ></textarea>
+                </div>
+                <button type="submit" class="btn btn--primary">Agregar tarea</button>
+            </form>
+        </section>
+
+        <!-- Filtros -->
+        <section class="filters">
+            <button class="filters__btn filters__btn--active" data-filter="all">Todas</button>
+            <button class="filters__btn" data-filter="pending">Pendientes</button>
+            <button class="filters__btn" data-filter="completed">Completadas</button>
+        </section>
+
+        <!-- Lista de tareas -->
+        <section class="task-list" id="taskList">
+            <article class="task-item">
+                <div class="task-item__check">
+                    <input type="checkbox" id="task1" class="task-item__checkbox">
+                    <label for="task1" class="task-item__checkmark"></label>
+                </div>
+                <div class="task-item__content">
+                    <h3 class="task-item__title">Aprender sintaxis basica de PHP</h3>
+                    <p class="task-item__description">Variables, tipos de datos y operadores</p>
+                    <span class="task-item__date">2026-03-24</span>
+                </div>
+                <div class="task-item__actions">
+                    <button class="btn btn--small btn--edit" title="Editar">Editar</button>
+                    <button class="btn btn--small btn--danger" title="Eliminar">Eliminar</button>
+                </div>
+            </article>
+
+            <article class="task-item">
+                <div class="task-item__check">
+                    <input type="checkbox" id="task2" class="task-item__checkbox">
+                    <label for="task2" class="task-item__checkmark"></label>
+                </div>
+                <div class="task-item__content">
+                    <h3 class="task-item__title">Estructuras de control</h3>
+                    <p class="task-item__description">Condicionales, bucles y switch</p>
+                    <span class="task-item__date">2026-03-24</span>
+                </div>
+                <div class="task-item__actions">
+                    <button class="btn btn--small btn--edit" title="Editar">Editar</button>
+                    <button class="btn btn--small btn--danger" title="Eliminar">Eliminar</button>
+                </div>
+            </article>
+
+            <article class="task-item task-item--completed">
+                <div class="task-item__check">
+                    <input type="checkbox" id="task3" class="task-item__checkbox" checked>
+                    <label for="task3" class="task-item__checkmark"></label>
+                </div>
+                <div class="task-item__content">
+                    <h3 class="task-item__title">Instalar PHP y configurar entorno</h3>
+                    <p class="task-item__description">Descargar PHP 8.5 y configurar PATH</p>
+                    <span class="task-item__date">2026-03-23</span>
+                </div>
+                <div class="task-item__actions">
+                    <button class="btn btn--small btn--edit" title="Editar">Editar</button>
+                    <button class="btn btn--small btn--danger" title="Eliminar">Eliminar</button>
+                </div>
+            </article>
+
+            <article class="task-item task-item--completed">
+                <div class="task-item__check">
+                    <input type="checkbox" id="task4" class="task-item__checkbox" checked>
+                    <label for="task4" class="task-item__checkmark"></label>
+                </div>
+                <div class="task-item__content">
+                    <h3 class="task-item__title">Crear repositorio del proyecto</h3>
+                    <p class="task-item__description">Inicializar Git y estructura de carpetas</p>
+                    <span class="task-item__date">2026-03-22</span>
+                </div>
+                <div class="task-item__actions">
+                    <button class="btn btn--small btn--edit" title="Editar">Editar</button>
+                    <button class="btn btn--small btn--danger" title="Eliminar">Eliminar</button>
+                </div>
+            </article>
+
+            <article class="task-item">
+                <div class="task-item__check">
+                    <input type="checkbox" id="task5" class="task-item__checkbox">
+                    <label for="task5" class="task-item__checkmark"></label>
+                </div>
+                <div class="task-item__content">
+                    <h3 class="task-item__title">Conectar a base de datos MySQL</h3>
+                    <p class="task-item__description">Configurar PDO y crear tablas</p>
+                    <span class="task-item__date">2026-03-25</span>
+                </div>
+                <div class="task-item__actions">
+                    <button class="btn btn--small btn--edit" title="Editar">Editar</button>
+                    <button class="btn btn--small btn--danger" title="Eliminar">Eliminar</button>
+                </div>
+            </article>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 Todo App — Curso PHP 8.5</p>
+        </div>
+    </footer>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
