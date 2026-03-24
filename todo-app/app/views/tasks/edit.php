@@ -46,6 +46,7 @@
             <?php endif; ?>
 
             <form method="POST" action="?action=edit&id=<?= $task['id'] ?>" class="task-form__form">
+                <?= csrfField() ?>
                 <div class="task-form__group">
                     <label for="title" class="task-form__label">Título</label>
                     <!--

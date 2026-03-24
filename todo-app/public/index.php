@@ -1,23 +1,31 @@
 <?php
 /**
- * Fase 4 — Commit 12: Formularios y rutas
+ * Fase 4 — Commit 14: Tokens CSRF y sesiones
  *
- * Conceptos: $_GET, $_POST, $_SERVER, rutas con query string, redirección
+ * ¿Qué es CSRF (Cross-Site Request Forgery)?
+ * Un ataque donde un sitio malicioso hace que tu navegador envíe un formulario
+ * a NUESTRA app sin que tú lo sepas. Ejemplo:
+ *   1. Estás logueado en Todo App
+ *   2. Visitas un sitio malicioso que tiene un formulario oculto
+ *   3. Ese formulario hace POST a nuestro ?action=delete&id=1
+ *   4. Tu navegador envía la petición con tu sesión activa → tarea eliminada
  *
- * ¿Cómo sabe PHP qué acción ejecutar?
- * Usamos el query string de la URL para definir "rutas":
- *   - http://localhost:8000/                    → listar tareas
- *   - http://localhost:8000/?action=create      → formulario de crear (GET)
- *   - http://localhost:8000/?action=create      → guardar tarea (POST)
- *   - http://localhost:8000/?action=edit&id=3   → formulario de editar (GET)
- *   - http://localhost:8000/?action=edit&id=3   → guardar cambios (POST)
- *   - http://localhost:8000/?action=delete&id=3 → eliminar tarea (POST)
- *   - http://localhost:8000/?action=toggle&id=3 → cambiar estado (POST)
+ * ¿Cómo prevenirlo?
+ * Con un token CSRF: un código secreto que solo nuestro formulario conoce.
+ *   1. Al mostrar el formulario, generamos un token aleatorio y lo guardamos en la sesión
+ *   2. El formulario incluye el token en un campo hidden
+ *   3. Al recibir el POST, verificamos que el token coincida con el de la sesión
+ *   4. Un sitio externo no puede conocer el token → su POST es rechazado
  *
- * $_GET: array con los parámetros de la URL (después del ?)
- * $_POST: array con los datos enviados por un formulario con method="POST"
- * $_SERVER['REQUEST_METHOD']: indica si la petición es GET o POST
+ * ¿Qué es una sesión?
+ * Es un mecanismo para guardar datos del usuario entre peticiones.
+ * PHP guarda los datos en el servidor y le da al navegador una cookie (PHPSESSID)
+ * para identificar al usuario. session_start() inicia o reanuda la sesión.
  */
+
+// session_start() DEBE ir antes de cualquier salida HTML.
+// Inicia la sesión o la reanuda si ya existe una cookie PHPSESSID.
+session_start();
 
 // Ruta base del proyecto
 $basePath = dirname(__DIR__);

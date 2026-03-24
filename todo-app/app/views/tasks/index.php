@@ -70,6 +70,7 @@
                         (comportamiento estándar de HTML: checkboxes no marcados no envían nada).
                     -->
                     <form method="POST" action="?action=toggle">
+                        <?= csrfField() ?>
                         <input type="hidden" name="id" value="<?= $task['id'] ?>">
                         <input
                             type="checkbox"
@@ -93,6 +94,7 @@
 
                     <!-- Formulario para eliminar (POST, nunca GET) -->
                     <form method="POST" action="?action=delete" style="display:inline;">
+                        <?= csrfField() ?>
                         <input type="hidden" name="id" value="<?= $task['id'] ?>">
                         <button type="submit" class="btn btn--small btn--danger" title="Eliminar"
                             onclick="return confirm('¿Eliminar esta tarea?')">

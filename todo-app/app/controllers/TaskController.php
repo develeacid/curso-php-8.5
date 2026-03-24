@@ -20,6 +20,62 @@
  *   - Errores de validación: se devuelven a la vista para mostrarlos al usuario
  */
 
+// =====================================================================
+// Funciones CSRF
+// =====================================================================
+
+/**
+ * Genera un token CSRF y lo guarda en la sesión.
+ *
+ * bin2hex(random_bytes(32)) genera un string aleatorio de 64 caracteres hexadecimales.
+ * Es criptográficamente seguro — imposible de adivinar.
+ *
+ * $_SESSION: array que persiste entre peticiones del mismo usuario.
+ * Lo que guardemos aquí estará disponible en la siguiente petición.
+ *
+ * @return string — el token generado
+ */
+function generateCsrfToken(): string
+{
+    $token = bin2hex(random_bytes(32));
+    $_SESSION['csrf_token'] = $token;
+    return $token;
+}
+
+/**
+ * Verifica que el token enviado por el formulario coincida con el de la sesión.
+ *
+ * hash_equals() compara strings de forma segura contra timing attacks.
+ * (Un atacante no puede deducir el token midiendo el tiempo de respuesta.)
+ *
+ * @param string $token — el token que vino del formulario ($_POST['csrf_token'])
+ * @return bool — true si es válido, false si no
+ */
+function verifyCsrfToken(string $token): bool
+{
+    if (!isset($_SESSION['csrf_token'])) {
+        return false;
+    }
+    return hash_equals($_SESSION['csrf_token'], $token);
+}
+
+/**
+ * Genera el HTML del campo hidden con el token CSRF.
+ *
+ * Llamamos a esta función dentro de cada formulario:
+ *   <?= csrfField() ?>
+ * Genera: <input type="hidden" name="csrf_token" value="abc123...">
+ */
+function csrfField(): string
+{
+    $token = generateCsrfToken();
+    return '<input type="hidden" name="csrf_token" value="' . $token . '">';
+}
+
+// =====================================================================
+// Sanitización y validación
+// =====================================================================
+
 /**
  * Sanitiza un string: elimina espacios y convierte caracteres HTML peligrosos.
  *
@@ -95,25 +151,26 @@ function taskCreate(string $basePath): void
     $description = '';
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        // 1. Sanitizar: limpiar los datos del usuario
-        $title = sanitize($_POST['title'] ?? '');
-        $description = sanitize($_POST['description'] ?? '');
+        // 0. Verificar token CSRF antes de procesar cualquier dato
+        if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+            $errors[] = 'Token de seguridad inválido. Intenta de nuevo.';
+        } else {
+            // 1. Sanitizar
+            $title = sanitize($_POST['title'] ?? '');
+            $description = sanitize($_POST['description'] ?? '');
 
-        // 2. Validar: comprobar que los datos cumplen las reglas
-        $errors = validateTask($title);
+            // 2. Validar
+            $errors = validateTask($title);
 
-        // 3. Solo guardar si no hay errores
-        if (empty($errors)) {
-            $taskModel = new Task();
-            $taskModel->create($title, $description);
+            // 3. Solo guardar si no hay errores
+            if (empty($errors)) {
+                $taskModel = new Task();
+                $taskModel->create($title, $description);
 
-            header('Location: /');
-            exit;
+                header('Location: /');
+                exit;
+            }
         }
-
-        // Si hay errores, NO redirigimos.
-        // Cargamos la vista de nuevo con los errores y los datos que el usuario escribió,
-        // para que no tenga que volver a escribir todo.
     }
 
     require $basePath . '/app/views/tasks/create.php';
@@ -138,21 +195,24 @@ function taskEdit(string $basePath): void
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $title = sanitize($_POST['title'] ?? '');
-        $description = sanitize($_POST['description'] ?? '');
+        if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+            $errors[] = 'Token de seguridad inválido. Intenta de nuevo.';
+        } else {
+            $title = sanitize($_POST['title'] ?? '');
+            $description = sanitize($_POST['description'] ?? '');
 
-        $errors = validateTask($title);
+            $errors = validateTask($title);
 
-        if (empty($errors)) {
-            $taskModel->update($id, $title, $description);
+            if (empty($errors)) {
+                $taskModel->update($id, $title, $description);
 
-            header('Location: /');
-            exit;
+                header('Location: /');
+                exit;
+            }
+
+            $task['title'] = $title;
+            $task['description'] = $description;
         }
-
-        // Si hay errores, mostramos el formulario con los datos enviados (no los de la BD)
-        $task['title'] = $title;
-        $task['description'] = $description;
     }
 
     require $basePath . '/app/views/tasks/edit.php';
@@ -163,7 +223,7 @@ function taskEdit(string $basePath): void
  */
 function taskDelete(): void
 {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && verifyCsrfToken($_POST['csrf_token'] ?? '')) {
         $id = (int) ($_POST['id'] ?? 0);
 
         $taskModel = new Task();
@@ -179,7 +239,7 @@ function taskDelete(): void
  */
 function taskToggle(): void
 {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && verifyCsrfToken($_POST['csrf_token'] ?? '')) {
         $id = (int) ($_POST['id'] ?? 0);
         $completed = isset($_POST['completed']);
 
