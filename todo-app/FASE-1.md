@@ -77,14 +77,12 @@ PHP 8.5.x (cli) (built: ...)
 ### Windows
 
 ```bash
-# Opción A: Usando Chocolatey
-choco install mysql
+# Usando Chocolatey (ejecutar como Administrador)
+choco install mysql -y
 
-# Opción B: Descarga manual
-# 1. Ir a https://dev.mysql.com/downloads/installer/
-# 2. Descargar MySQL Installer
-# 3. Ejecutar el instalador y seguir el asistente
-# 4. Recordar la contraseña de root que configures
+# Después de instalar, registrar e iniciar el servicio (como Administrador):
+"C:\tools\mysql\current\bin\mysqld" --install
+net start mysql
 ```
 
 ### macOS
@@ -119,16 +117,26 @@ mysql --version
 **Resultado esperado:**
 
 ```
-mysql  Ver 8.x.x Distrib 8.x.x, for ...
+mysql  Ver 9.x.x for ... (MySQL Community Server - GPL)
 ```
 
 ### Comprobar conexión
 
 ```bash
-mysql -u root -p
+mysql -u root -e "SELECT 'Conexión exitosa!' AS resultado"
 ```
 
-Si entras al prompt de MySQL (`mysql>`), la instalación es correcta. Escribe `exit` para salir.
+**Resultado esperado:**
+
+```
++---------------------+
+| resultado           |
++---------------------+
+| Conexión exitosa!   |
++---------------------+
+```
+
+Si ves la tabla, MySQL está funcionando correctamente.
 
 ---
 
@@ -203,7 +211,7 @@ pdo_mysql
 
 Si `pdo_mysql` no aparece:
 
-- **Windows:** Editar `php.ini` y descomentar la línea `;extension=pdo_mysql`
+- **Windows:** Buscar el archivo `php.ini` (ejecuta `php -i | findstr "Loaded Configuration"` para encontrarlo). Abrir el archivo y buscar la línea `;extension=pdo_mysql`. Quitar el `;` del inicio para que quede `extension=pdo_mysql`. Guardar y verificar de nuevo con `php -m | grep -i pdo`.
 - **macOS:** `brew install php@8.5` ya lo incluye
 - **Linux:** `sudo apt install php8.5-mysql` (Ubuntu) o `sudo dnf install php-mysqlnd` (Fedora)
 
