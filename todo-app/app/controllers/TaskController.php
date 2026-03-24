@@ -37,9 +37,13 @@
  */
 function generateCsrfToken(): string
 {
-    $token = bin2hex(random_bytes(32));
-    $_SESSION['csrf_token'] = $token;
-    return $token;
+    // Solo generamos un token nuevo si no existe uno en la sesión.
+    // Así, múltiples formularios en la misma página comparten el mismo token
+    // y no se sobreescriben entre sí.
+    if (!isset($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
 }
 
 /**
@@ -56,7 +60,13 @@ function verifyCsrfToken(string $token): bool
     if (!isset($_SESSION['csrf_token'])) {
         return false;
     }
-    return hash_equals($_SESSION['csrf_token'], $token);
+    $valid = hash_equals($_SESSION['csrf_token'], $token);
+
+    // Después de verificar, eliminamos el token para que se genere uno nuevo.
+    // Esto previene reúso del token (cada formulario enviado necesita uno fresco).
+    unset($_SESSION['csrf_token']);
+
+    return $valid;
 }
 
 /**
@@ -128,7 +138,7 @@ function taskIndex(string $basePath): void
 {
     global $appName, $appSubtitle, $currentYear;
 
-    $taskModel = new Task();
+    $taskModel = new Task(currentUserId());
 
     $tasks = $taskModel->getAll();
     $totalTasks = $taskModel->countTotal();
@@ -164,7 +174,7 @@ function taskCreate(string $basePath): void
 
             // 3. Solo guardar si no hay errores
             if (empty($errors)) {
-                $taskModel = new Task();
+                $taskModel = new Task(currentUserId());
                 $taskModel->create($title, $description);
 
                 header('Location: /');
@@ -186,7 +196,7 @@ function taskEdit(string $basePath): void
     $id = (int) ($_GET['id'] ?? 0);
     $errors = [];
 
-    $taskModel = new Task();
+    $taskModel = new Task(currentUserId());
 
     $task = $taskModel->findById($id);
     if ($task === false) {
@@ -226,7 +236,7 @@ function taskDelete(): void
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && verifyCsrfToken($_POST['csrf_token'] ?? '')) {
         $id = (int) ($_POST['id'] ?? 0);
 
-        $taskModel = new Task();
+        $taskModel = new Task(currentUserId());
         $taskModel->delete($id);
     }
 
@@ -243,7 +253,7 @@ function taskToggle(): void
         $id = (int) ($_POST['id'] ?? 0);
         $completed = isset($_POST['completed']);
 
-        $taskModel = new Task();
+        $taskModel = new Task(currentUserId());
         $taskModel->toggleComplete($id, $completed);
     }
 

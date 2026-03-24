@@ -18,7 +18,13 @@
 <body>
     <header class="header">
         <div class="container">
-            <h1 class="header__title"><?= $appName ?></h1>
+            <div class="header__top">
+                <h1 class="header__title"><?= $appName ?></h1>
+                <div class="header__user">
+                    <span>Hola, <?= $_SESSION['user_name'] ?? 'Usuario' ?></span>
+                    <a href="?action=logout" class="btn btn--small">Cerrar sesión</a>
+                </div>
+            </div>
             <p class="header__subtitle"><?= $appSubtitle ?></p>
         </div>
     </header>

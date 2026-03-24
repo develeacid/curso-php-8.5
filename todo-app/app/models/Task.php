@@ -30,92 +30,74 @@ class Task
     private PDO $db;
 
     /**
-     * Constructor: recibe la conexión a la base de datos.
+     * Id del usuario dueño de las tareas.
      *
-     * Usamos Database::getConnection() para obtener la conexión.
-     * El modelo no crea la conexión — la recibe. Esto se llama
-     * "inyección de dependencias" y facilita las pruebas.
+     * Ahora cada tarea pertenece a un usuario. Todos los métodos
+     * filtran por user_id para que un usuario solo vea SUS tareas.
      */
-    public function __construct()
+    private int $userId;
+
+    /**
+     * Constructor: recibe la conexión y el id del usuario.
+     */
+    public function __construct(int $userId)
     {
         $this->db = Database::getConnection();
+        $this->userId = $userId;
     }
 
     /**
-     * Obtiene todas las tareas, ordenadas por fecha de creación (más recientes primero).
+     * Obtiene todas las tareas DEL USUARIO, ordenadas por fecha.
      *
-     * query() ejecuta un SELECT y devuelve un objeto PDOStatement.
-     * fetchAll() convierte ese resultado en un array de arrays asociativos.
-     *
-     * SQL: SELECT * FROM tasks ORDER BY created_at DESC
-     *   - SELECT *: obtener todas las columnas
-     *   - FROM tasks: de la tabla tasks
-     *   - ORDER BY created_at DESC: ordenar por fecha, descendente (más recientes primero)
+     * WHERE user_id = ?: cada usuario solo ve sus propias tareas.
      */
     public function getAll(): array
     {
-        $stmt = $this->db->query('SELECT * FROM tasks ORDER BY created_at DESC');
+        $stmt = $this->db->prepare('SELECT * FROM tasks WHERE user_id = ? ORDER BY created_at DESC');
+        $stmt->execute([$this->userId]);
         return $stmt->fetchAll();
     }
 
     /**
-     * Cuenta el total de tareas.
-     *
-     * SQL: SELECT COUNT(*) AS total FROM tasks
-     *   - COUNT(*): cuenta todas las filas
-     *   - AS total: le da un alias al resultado para accederlo como $row['total']
-     *
-     * fetch() obtiene UNA fila (en vez de fetchAll que obtiene todas).
-     * Usamos fetch porque COUNT(*) siempre devuelve exactamente una fila.
+     * Cuenta el total de tareas del usuario.
      */
     public function countTotal(): int
     {
-        $stmt = $this->db->query('SELECT COUNT(*) AS total FROM tasks');
+        $stmt = $this->db->prepare('SELECT COUNT(*) AS total FROM tasks WHERE user_id = ?');
+        $stmt->execute([$this->userId]);
         $row = $stmt->fetch();
         return (int) $row['total'];
     }
 
     /**
-     * Cuenta las tareas completadas.
-     *
-     * SQL: SELECT COUNT(*) AS total FROM tasks WHERE completed = 1
-     *   - WHERE completed = 1: filtra solo las tareas donde completed es 1 (true)
+     * Cuenta las tareas completadas del usuario.
      */
     public function countCompleted(): int
     {
-        $stmt = $this->db->query('SELECT COUNT(*) AS total FROM tasks WHERE completed = 1');
+        $stmt = $this->db->prepare('SELECT COUNT(*) AS total FROM tasks WHERE user_id = ? AND completed = 1');
+        $stmt->execute([$this->userId]);
         $row = $stmt->fetch();
         return (int) $row['total'];
     }
 
     /**
-     * Cuenta las tareas pendientes.
+     * Cuenta las tareas pendientes del usuario.
      */
     public function countPending(): int
     {
-        $stmt = $this->db->query('SELECT COUNT(*) AS total FROM tasks WHERE completed = 0');
+        $stmt = $this->db->prepare('SELECT COUNT(*) AS total FROM tasks WHERE user_id = ? AND completed = 0');
+        $stmt->execute([$this->userId]);
         $row = $stmt->fetch();
         return (int) $row['total'];
     }
 
     /**
-     * Filtra tareas por estado.
-     *
-     * Aquí usamos prepare() + execute() en vez de query().
-     * ¿Por qué? Porque el valor de $completed viene de fuera (parámetro).
-     * NUNCA debemos poner variables directamente en el SQL:
-     *
-     *   MALO:  "SELECT * FROM tasks WHERE completed = $completed"  ← SQL injection!
-     *   BUENO: "SELECT * FROM tasks WHERE completed = ?"           ← placeholder seguro
-     *
-     * prepare() + execute() protege contra SQL injection:
-     *   1. prepare(): envía la estructura de la query a MySQL (sin datos)
-     *   2. execute(): envía los datos por separado (MySQL los escapa automáticamente)
+     * Filtra tareas del usuario por estado.
      */
     public function filterByStatus(bool $completed = true): array
     {
-        $stmt = $this->db->prepare('SELECT * FROM tasks WHERE completed = ? ORDER BY created_at DESC');
-        $stmt->execute([$completed ? 1 : 0]);
+        $stmt = $this->db->prepare('SELECT * FROM tasks WHERE user_id = ? AND completed = ? ORDER BY created_at DESC');
+        $stmt->execute([$this->userId, $completed ? 1 : 0]);
         return $stmt->fetchAll();
     }
 
@@ -135,38 +117,35 @@ class Task
      * fetch() devuelve un array asociativo o false si no encuentra nada.
      * El tipo de retorno "array|false" indica ambas posibilidades.
      */
+    /**
+     * Busca una tarea por id, verificando que pertenezca al usuario.
+     *
+     * AND user_id = ?: un usuario NO puede ver/editar/eliminar tareas de otro.
+     * Esto es una protección a nivel de datos (defense in depth).
+     */
     public function findById(int $id): array|false
     {
-        $stmt = $this->db->prepare('SELECT * FROM tasks WHERE id = :id');
-        $stmt->execute(['id' => $id]);
+        $stmt = $this->db->prepare('SELECT * FROM tasks WHERE id = :id AND user_id = :user_id');
+        $stmt->execute(['id' => $id, 'user_id' => $this->userId]);
         return $stmt->fetch();
     }
 
     /**
-     * CREATE: inserta una nueva tarea en la base de datos.
+     * CREATE: inserta una nueva tarea vinculada al usuario.
      *
-     * SQL: INSERT INTO tasks (title, description) VALUES (:title, :description)
-     *   - Solo insertamos title y description
-     *   - id: lo genera MySQL automáticamente (AUTO_INCREMENT)
-     *   - completed: toma el valor por defecto (0 = pendiente)
-     *   - created_at/updated_at: MySQL los llena con CURRENT_TIMESTAMP
-     *
-     * lastInsertId(): devuelve el id que MySQL asignó a la nueva fila.
-     * Lo convertimos a int porque PDO lo devuelve como string.
-     *
-     * @return int — el id de la tarea recién creada
+     * Ahora incluimos user_id para que la tarea pertenezca al usuario logueado.
      */
     public function create(string $title, string $description = ''): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO tasks (title, description) VALUES (:title, :description)'
+            'INSERT INTO tasks (user_id, title, description) VALUES (:user_id, :title, :description)'
         );
         $stmt->execute([
+            'user_id' => $this->userId,
             'title' => $title,
             'description' => $description,
         ]);
 
-        // lastInsertId() nos da el id auto-generado por MySQL
         return (int) $this->db->lastInsertId();
     }
 

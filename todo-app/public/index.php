@@ -33,10 +33,12 @@ $basePath = dirname(__DIR__);
 // Cargar configuración
 require $basePath . '/includes/config.php';
 
-// Cargar modelos y controlador
+// Cargar modelos y controladores
 require_once $basePath . '/app/models/Database.php';
 require_once $basePath . '/app/models/Task.php';
+require_once $basePath . '/app/models/User.php';
 require_once $basePath . '/app/controllers/TaskController.php';
+require_once $basePath . '/app/controllers/AuthController.php';
 
 // -- Enrutador simple --
 // Leemos el parámetro "action" de la URL. Si no existe, usamos 'index' por defecto.
@@ -46,24 +48,42 @@ $action = $_GET['action'] ?? 'index';
 
 // Ejecutamos la acción correspondiente
 switch ($action) {
+    // -- Rutas de autenticación (públicas) --
+    case 'register':
+        authRegister($basePath);
+        break;
+
+    case 'login':
+        authLogin($basePath);
+        break;
+
+    case 'logout':
+        authLogout();
+        break;
+
+    // -- Rutas de tareas (protegidas: requieren login) --
     case 'create':
+        requireAuth();
         taskCreate($basePath);
         break;
 
     case 'edit':
+        requireAuth();
         taskEdit($basePath);
         break;
 
     case 'delete':
+        requireAuth();
         taskDelete();
         break;
 
     case 'toggle':
+        requireAuth();
         taskToggle();
         break;
 
-    // 'index' o cualquier otra cosa → listar tareas
     default:
+        requireAuth();
         taskIndex($basePath);
         break;
 }
