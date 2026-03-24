@@ -1,148 +1,124 @@
 <?php
 /**
- * Fase 2 — Commit 8: Modelos (clases y objetos)
+ * Fase 3 — Commit 10: SELECT — leer tareas desde la base de datos
  *
- * ¿Qué es un Modelo?
- * Es la capa que representa los DATOS y la LÓGICA de negocio.
- * En MVC, el Modelo es quien sabe cómo obtener, contar y filtrar tareas.
+ * ¿Qué cambió?
+ * Antes: los datos estaban hardcodeados en un array dentro del constructor.
+ * Ahora: los datos vienen de MySQL usando PDO y sentencias SQL.
  *
- * ¿Qué es una Clase?
- * Una clase es un "molde" para crear objetos. Define:
- *   - Propiedades: los datos que tiene (ej. $tasks)
- *   - Métodos: las acciones que puede hacer (ej. getAll(), countCompleted())
+ * Conceptos nuevos:
+ *   - PDO::query(): ejecuta una consulta SQL y devuelve los resultados
+ *   - PDO::prepare(): prepara una consulta con placeholders (más seguro)
+ *   - fetchAll(): obtiene TODAS las filas como un array de arrays
+ *   - fetch(): obtiene UNA sola fila
+ *   - COUNT(*): función SQL que cuenta filas
+ *   - WHERE: filtra resultados por condición
+ *   - ORDER BY: ordena los resultados
  *
- * ¿Qué es un Objeto?
- * Un objeto es una instancia de una clase. Se crea con "new":
- *   $taskModel = new Task();  // $taskModel es un objeto de la clase Task
- *   $taskModel->getAll();     // Llamamos al método getAll() del objeto
- *
- * Antes: teníamos funciones sueltas en functions.php y datos en data.php
- * Ahora: la clase Task agrupa datos + funciones relacionadas en un solo lugar
- *
- * Ventajas:
- *   1. Organización: todo lo relacionado con tareas está en un solo archivo
- *   2. Reutilización: podemos crear múltiples instancias si lo necesitamos
- *   3. Encapsulación: los datos internos están protegidos (private)
+ * La interfaz pública del modelo NO cambia:
+ *   $taskModel->getAll()        — sigue funcionando igual
+ *   $taskModel->countTotal()    — sigue funcionando igual
+ * El controlador y la vista no necesitan cambios.
+ * Esa es la ventaja de MVC: puedes cambiar cómo se obtienen los datos
+ * sin tocar el resto de la aplicación.
  */
 class Task
 {
     /**
-     * Propiedades de la clase.
+     * Conexión a la base de datos.
      *
-     * "private" significa que solo los métodos de ESTA clase pueden acceder.
-     * Desde fuera no puedes hacer $taskModel->tasks directamente.
-     * Esto protege los datos: solo se acceden a través de métodos controlados.
+     * Ya no guardamos un array de tareas — ahora guardamos la conexión PDO.
+     * Cada método hará su propia consulta SQL cuando lo necesite.
      */
-    private array $tasks = [];
+    private PDO $db;
 
     /**
-     * Constructor: se ejecuta automáticamente al crear un objeto con "new Task()".
+     * Constructor: recibe la conexión a la base de datos.
      *
-     * Aquí cargamos los datos. Por ahora son estáticos (un array hardcodeado).
-     * En la Fase 3, este constructor se conectará a la base de datos.
+     * Usamos Database::getConnection() para obtener la conexión.
+     * El modelo no crea la conexión — la recibe. Esto se llama
+     * "inyección de dependencias" y facilita las pruebas.
      */
     public function __construct()
     {
-        $this->tasks = [
-            [
-                'id' => 1,
-                'title' => 'Aprender sintaxis basica de PHP',
-                'description' => 'Variables, tipos de datos y operadores',
-                'date' => '2026-03-24',
-                'completed' => false,
-            ],
-            [
-                'id' => 2,
-                'title' => 'Estructuras de control',
-                'description' => 'Condicionales, bucles y switch',
-                'date' => '2026-03-24',
-                'completed' => false,
-            ],
-            [
-                'id' => 3,
-                'title' => 'Instalar PHP y configurar entorno',
-                'description' => 'Descargar PHP 8.5 y configurar PATH',
-                'date' => '2026-03-23',
-                'completed' => true,
-            ],
-            [
-                'id' => 4,
-                'title' => 'Crear repositorio del proyecto',
-                'description' => 'Inicializar Git y estructura de carpetas',
-                'date' => '2026-03-22',
-                'completed' => true,
-            ],
-            [
-                'id' => 5,
-                'title' => 'Conectar a base de datos MySQL',
-                'description' => 'Configurar PDO y crear tablas',
-                'date' => '2026-03-25',
-                'completed' => false,
-            ],
-        ];
+        $this->db = Database::getConnection();
     }
 
     /**
-     * Obtiene todas las tareas.
+     * Obtiene todas las tareas, ordenadas por fecha de creación (más recientes primero).
      *
-     * "public" significa que se puede llamar desde fuera de la clase:
-     *   $taskModel->getAll()
+     * query() ejecuta un SELECT y devuelve un objeto PDOStatement.
+     * fetchAll() convierte ese resultado en un array de arrays asociativos.
      *
-     * ": array" indica que este método siempre devuelve un array.
+     * SQL: SELECT * FROM tasks ORDER BY created_at DESC
+     *   - SELECT *: obtener todas las columnas
+     *   - FROM tasks: de la tabla tasks
+     *   - ORDER BY created_at DESC: ordenar por fecha, descendente (más recientes primero)
      */
     public function getAll(): array
     {
-        return $this->tasks;
+        $stmt = $this->db->query('SELECT * FROM tasks ORDER BY created_at DESC');
+        return $stmt->fetchAll();
     }
 
     /**
      * Cuenta el total de tareas.
      *
-     * "$this" se refiere al objeto actual. Con "$this->tasks" accedemos
-     * a la propiedad privada $tasks desde dentro de la clase.
+     * SQL: SELECT COUNT(*) AS total FROM tasks
+     *   - COUNT(*): cuenta todas las filas
+     *   - AS total: le da un alias al resultado para accederlo como $row['total']
+     *
+     * fetch() obtiene UNA fila (en vez de fetchAll que obtiene todas).
+     * Usamos fetch porque COUNT(*) siempre devuelve exactamente una fila.
      */
     public function countTotal(): int
     {
-        return count($this->tasks);
+        $stmt = $this->db->query('SELECT COUNT(*) AS total FROM tasks');
+        $row = $stmt->fetch();
+        return (int) $row['total'];
     }
 
     /**
      * Cuenta las tareas completadas.
+     *
+     * SQL: SELECT COUNT(*) AS total FROM tasks WHERE completed = 1
+     *   - WHERE completed = 1: filtra solo las tareas donde completed es 1 (true)
      */
     public function countCompleted(): int
     {
-        $count = 0;
-        foreach ($this->tasks as $task) {
-            if ($task['completed']) {
-                $count++;
-            }
-        }
-        return $count;
+        $stmt = $this->db->query('SELECT COUNT(*) AS total FROM tasks WHERE completed = 1');
+        $row = $stmt->fetch();
+        return (int) $row['total'];
     }
 
     /**
      * Cuenta las tareas pendientes.
-     *
-     * Reutilizamos los métodos de la propia clase con $this->método().
      */
     public function countPending(): int
     {
-        return $this->countTotal() - $this->countCompleted();
+        $stmt = $this->db->query('SELECT COUNT(*) AS total FROM tasks WHERE completed = 0');
+        $row = $stmt->fetch();
+        return (int) $row['total'];
     }
 
     /**
      * Filtra tareas por estado.
      *
-     * @param bool $completed — true para completadas, false para pendientes
+     * Aquí usamos prepare() + execute() en vez de query().
+     * ¿Por qué? Porque el valor de $completed viene de fuera (parámetro).
+     * NUNCA debemos poner variables directamente en el SQL:
+     *
+     *   MALO:  "SELECT * FROM tasks WHERE completed = $completed"  ← SQL injection!
+     *   BUENO: "SELECT * FROM tasks WHERE completed = ?"           ← placeholder seguro
+     *
+     * prepare() + execute() protege contra SQL injection:
+     *   1. prepare(): envía la estructura de la query a MySQL (sin datos)
+     *   2. execute(): envía los datos por separado (MySQL los escapa automáticamente)
      */
     public function filterByStatus(bool $completed = true): array
     {
-        $filtered = [];
-        foreach ($this->tasks as $task) {
-            if ($task['completed'] === $completed) {
-                $filtered[] = $task;
-            }
-        }
-        return $filtered;
+        $stmt = $this->db->prepare('SELECT * FROM tasks WHERE completed = ? ORDER BY created_at DESC');
+        $stmt->execute([$completed ? 1 : 0]);
+        return $stmt->fetchAll();
     }
 }

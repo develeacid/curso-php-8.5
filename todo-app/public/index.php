@@ -1,41 +1,35 @@
 <?php
 /**
- * Fase 2 — Commit 8: Modelos (MVC completo)
- *
- * Conceptos: clases, objetos, new, $this, public/private, constructor
- *
- * Ahora tenemos el patrón MVC completo:
- *   - Modelo (app/models/Task.php): clase que gestiona los datos y la lógica
- *   - Vista (app/views/tasks/index.php): genera el HTML
- *   - Controlador (app/controllers/TaskController.php): orquesta modelo y vista
+ * Fase 3 — Commit 10: SELECT — datos desde MySQL
  *
  * ¿Qué cambió?
- *   - Ya no necesitamos includes/functions.php (la lógica está en el modelo)
- *   - Ya no necesitamos includes/data.php (los datos están en el modelo)
- *   - El modelo agrupa datos + funciones en una sola clase
+ * El modelo Task ahora lee datos de MySQL en vez de un array hardcodeado.
+ * El controlador y la vista NO cambiaron — esa es la ventaja de MVC.
  *
- * Estructura MVC:
+ * Estructura:
  *   todo-app/
  *   ├── app/
- *   │   ├── controllers/
- *   │   │   └── TaskController.php  ← Controlador (orquesta)
+ *   │   ├── controllers/TaskController.php  ← Sin cambios
  *   │   ├── models/
- *   │   │   └── Task.php            ← Modelo (datos + lógica)
- *   │   └── views/
- *   │       └── tasks/index.php     ← Vista (HTML)
+ *   │   │   ├── Database.php                ← Conexión PDO (singleton)
+ *   │   │   └── Task.php                    ← Ahora usa SELECT en vez de arrays
+ *   │   └── views/tasks/index.php           ← Sin cambios
+ *   ├── config/
+ *   │   └── database.php                    ← Configuración de la BD
  *   ├── includes/
- *   │   └── config.php              ← Configuración
+ *   │   └── config.php                      ← Configuración de la app
  *   └── public/
- *       └── index.php               ← Front Controller (este archivo)
+ *       └── index.php                       ← Front Controller (este archivo)
  */
 
 // Ruta base del proyecto
 $basePath = dirname(__DIR__);
 
-// Cargar configuración
+// Cargar configuración de la app y de la base de datos
 require $basePath . '/includes/config.php';
 
-// Cargar el modelo y el controlador
+// Cargar modelos y controlador
+require_once $basePath . '/app/models/Database.php';
 require_once $basePath . '/app/models/Task.php';
 require_once $basePath . '/app/controllers/TaskController.php';
 

@@ -103,7 +103,7 @@
                 <div class="task-item__content">
                     <h3 class="task-item__title"><?= $task['title'] ?></h3>
                     <p class="task-item__description"><?= $task['description'] ?></p>
-                    <span class="task-item__date"><?= $task['date'] ?></span>
+                    <span class="task-item__date"><?= $task['created_at'] ?></span>
                 </div>
                 <div class="task-item__actions">
                     <button class="btn btn--small btn--edit" title="Editar">Editar</button>
