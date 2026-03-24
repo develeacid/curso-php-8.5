@@ -177,7 +177,7 @@ function taskCreate(string $basePath): void
                 $taskModel = new Task(currentUserId());
                 $taskModel->create($title, $description);
 
-                header('Location: /');
+                header('Location: /?created=1');
                 exit;
             }
         }

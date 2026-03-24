@@ -898,3 +898,122 @@ body {
 .alert--error li {
     margin-bottom: 0.25rem;
 }
+
+/* ============================================
+   Animaciones — @keyframes
+   ============================================
+   @keyframes define los PASOS de una animación.
+   Es como un storyboard: describes cómo se ve el elemento al inicio (from/0%),
+   en puntos intermedios (50%), y al final (to/100%).
+
+   Sintaxis:
+     @keyframes nombre {
+         from { ... }    ← estado inicial (= 0%)
+         to   { ... }    ← estado final (= 100%)
+     }
+
+   Se aplica con la propiedad 'animation':
+     animation: nombre duración timing-function delay fill-mode;
+
+   timing-function: controla la VELOCIDAD de la animación
+     - ease: empieza lento, acelera, termina lento (por defecto)
+     - ease-out: empieza rápido, termina lento (natural para entradas)
+     - ease-in: empieza lento, termina rápido (natural para salidas)
+     - cubic-bezier(x1,y1,x2,y2): curva personalizada
+
+   fill-mode: qué pasa DESPUÉS de la animación
+     - forwards: mantiene el estado final
+     - backwards: aplica el estado inicial durante el delay
+     - both: combina forwards y backwards
+   ============================================ */
+
+/* Entrada: desliza desde arriba con fade */
+@keyframes slideInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Entrada: desliza desde la izquierda con fade */
+@keyframes slideInLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Salida: desliza hacia la derecha con fade */
+@keyframes slideOutRight {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(30px);
+    }
+}
+
+/* Fade in simple */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* Escala de entrada (bounce sutil) */
+@keyframes scaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* ============================================
+   Clases de animación (aplicadas con JS)
+   ============================================
+   Estas clases se añaden/quitan con JavaScript usando classList.
+   El JS NO define la animación — solo activa la clase.
+   La animación está 100% definida en CSS.
+
+   Este patrón (CSS define, JS activa) mantiene la separación de responsabilidades:
+   - CSS: cómo se ve (visual)
+   - JS: cuándo pasa (lógica)
+   ============================================ */
+
+/* Animación de entrada para las cards de stats */
+.animate-fade-in {
+    animation: fadeIn var(--transition-slow) ease-out both;
+}
+
+/* Animación de entrada para tareas individuales.
+   La propiedad custom --delay permite escalonar las animaciones
+   desde JS: cada tarea aparece un poco después de la anterior. */
+.animate-slide-in {
+    animation: slideInLeft var(--transition-slow) ease-out both;
+    animation-delay: var(--delay, 0ms);  /* var() con fallback: si --delay no existe, usa 0ms */
+}
+
+/* Animación de salida para eliminar tarea */
+.animate-slide-out {
+    animation: slideOutRight 250ms ease-in forwards;
+    /* pointer-events: none evita que el usuario interactúe durante la animación */
+    pointer-events: none;
+}
+
+/* Animación de entrada para la sección de stats */
+.animate-scale-in {
+    animation: scaleIn var(--transition-slow) ease-out both;
+}

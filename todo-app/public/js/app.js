@@ -64,7 +64,6 @@ document.addEventListener('DOMContentLoaded', function () {
      * del monitor y se pausa automáticamente si la pestaña no está visible.
      */
     function animateCounter(element, target, duration) {
-        var start = 0;
         var startTime = null;
 
         function step(currentTime) {
@@ -86,6 +85,33 @@ document.addEventListener('DOMContentLoaded', function () {
 
         requestAnimationFrame(step);
     }
+
+    // ================================================================
+    // Animaciones de entrada (stagger)
+    // ================================================================
+
+    /**
+     * Stagger: cada elemento aparece con un pequeño delay respecto al anterior.
+     * Esto crea un efecto de "cascada" que se siente fluido y natural.
+     *
+     * CSS custom properties (variables) se pueden definir desde JS
+     * usando element.style.setProperty('--nombre', valor).
+     * Aquí definimos --delay para que cada tarea tenga un delay diferente.
+     */
+    function animateStagger(selector, animationClass, baseDelay) {
+        var elements = document.querySelectorAll(selector);
+        elements.forEach(function (el, index) {
+            // Cada elemento recibe un delay incremental: 0ms, 50ms, 100ms, 150ms...
+            el.style.setProperty('--delay', (index * baseDelay) + 'ms');
+            el.classList.add(animationClass);
+        });
+    }
+
+    // Animar stats cards con scale-in
+    animateStagger('.stats__card', 'animate-scale-in', 100);
+
+    // Animar tareas con slide-in escalonado
+    animateStagger('.task-item', 'animate-slide-in', 50);
 
     // Animar cada contador de las estadísticas
     statNumbers.forEach(function (el) {
@@ -320,6 +346,81 @@ document.addEventListener('DOMContentLoaded', function () {
         tasks.forEach(function (task) {
             taskList.appendChild(task);
         });
+    }
+
+    // ================================================================
+    // Animación de salida al eliminar
+    // ================================================================
+
+    /**
+     * Interceptamos el submit de los formularios de eliminación.
+     * En vez de enviar el form inmediatamente, primero:
+     *   1. Añadimos la clase de animación de salida (slide-out)
+     *   2. Esperamos a que la animación termine (evento 'animationend')
+     *   3. Enviamos el formulario
+     *
+     * 'animationend': evento del navegador que se dispara cuando una
+     * animación CSS termina. Nos permite sincronizar JS con CSS.
+     *
+     * { once: true }: opción de addEventListener que auto-elimina el listener
+     * después de ejecutarse una vez. Evita que se ejecute múltiples veces.
+     *
+     * event.preventDefault(): cancela el comportamiento por defecto del evento.
+     * Para un submit, el default es enviar el formulario. Lo cancelamos para
+     * poder animar primero y enviar después.
+     */
+    if (taskList) {
+        taskList.addEventListener('submit', function (event) {
+            var form = event.target;
+
+            // Solo interceptamos formularios de eliminación
+            if (form.action && form.action.includes('action=delete')) {
+                event.preventDefault();
+
+                // closest() busca el ancestro más cercano que coincida con el selector.
+                // Desde el form, subimos hasta encontrar el .task-item que lo contiene.
+                var taskItem = form.closest('.task-item');
+
+                if (taskItem) {
+                    // Añadimos la animación de salida
+                    taskItem.classList.add('animate-slide-out');
+
+                    // Cuando la animación termina, enviamos el formulario
+                    taskItem.addEventListener('animationend', function () {
+                        form.submit();
+                    }, { once: true });  // Se ejecuta solo una vez
+                } else {
+                    form.submit();
+                }
+            }
+        });
+    }
+
+    // ================================================================
+    // Smooth scroll al crear tarea
+    // ================================================================
+
+    /**
+     * URLSearchParams: API para leer los parámetros de la URL.
+     *   URL: http://localhost:8000/?created=1
+     *   new URLSearchParams(window.location.search).has('created') → true
+     *
+     * scrollIntoView(): desplaza la página para que un elemento sea visible.
+     *   { behavior: 'smooth' } → desplazamiento suave (animado)
+     *   { block: 'center' } → centra el elemento verticalmente en la ventana
+     */
+    var params = new URLSearchParams(window.location.search);
+    if (params.has('created') && taskList && taskList.firstElementChild) {
+        // Scroll suave hasta la primera tarea (la más reciente)
+        taskList.firstElementChild.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+        });
+
+        // Resaltar brevemente la tarea recién creada
+        var newTask = taskList.firstElementChild;
+        newTask.style.setProperty('--delay', '0ms');
+        newTask.classList.add('animate-scale-in');
     }
 
 });
