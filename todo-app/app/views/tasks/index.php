@@ -2,22 +2,9 @@
 /**
  * Vista: listado de tareas.
  *
- * ¿Qué es una Vista?
- * Es el archivo que genera el HTML que ve el usuario.
- * La vista NO toma decisiones ni procesa datos — eso lo hace el controlador.
- * La vista solo MUESTRA los datos que el controlador le preparó.
- *
- * Variables disponibles (las preparó el controlador):
- *   $tasks          — array con todas las tareas
- *   $totalTasks     — número total de tareas
- *   $completedTasks — número de tareas completadas
- *   $pendingTasks   — número de tareas pendientes
- *   $appName        — nombre de la aplicación
- *   $appSubtitle    — subtítulo
- *   $currentYear    — año actual
- *
- * Antes: el HTML y la lógica estaban mezclados en un solo archivo.
- * Ahora: el controlador prepara los datos, la vista solo los presenta.
+ * Variables disponibles (preparadas por el controlador):
+ *   $tasks, $totalTasks, $completedTasks, $pendingTasks
+ *   $appName, $appSubtitle, $currentYear
  */
 ?>
 <!DOCTYPE html>
@@ -53,31 +40,14 @@
             </div>
         </section>
 
-        <!-- Formulario de nueva tarea -->
+        <!-- Botón para crear nueva tarea -->
         <section class="task-form">
-            <h2 class="task-form__title">Nueva tarea</h2>
-            <form id="taskForm" class="task-form__form">
-                <div class="task-form__group">
-                    <label for="taskTitle" class="task-form__label">Titulo</label>
-                    <input
-                        type="text"
-                        id="taskTitle"
-                        class="task-form__input"
-                        placeholder="Escribe una nueva tarea..."
-                        required
-                    >
-                </div>
-                <div class="task-form__group">
-                    <label for="taskDescription" class="task-form__label">Descripcion</label>
-                    <textarea
-                        id="taskDescription"
-                        class="task-form__textarea"
-                        placeholder="Descripcion opcional..."
-                        rows="3"
-                    ></textarea>
-                </div>
-                <button type="submit" class="btn btn--primary">Agregar tarea</button>
-            </form>
+            <!--
+                El enlace apunta a ?action=create.
+                El front controller (public/index.php) lee $_GET['action']
+                y ejecuta la función taskCreate() del controlador.
+            -->
+            <a href="?action=create" class="btn btn--primary">Nueva tarea</a>
         </section>
 
         <!-- Filtros -->
@@ -92,13 +62,25 @@
             <?php foreach ($tasks as $task): ?>
             <article class="task-item<?php if ($task['completed']): ?> task-item--completed<?php endif; ?>">
                 <div class="task-item__check">
-                    <input
-                        type="checkbox"
-                        id="task<?= $task['id'] ?>"
-                        class="task-item__checkbox"
-                        <?= $task['completed'] ? 'checked' : '' ?>
-                    >
-                    <label for="task<?= $task['id'] ?>" class="task-item__checkmark"></label>
+                    <!--
+                        Formulario para cambiar estado completado/pendiente.
+                        Cada checkbox es un mini-formulario que hace POST a ?action=toggle.
+                        El campo hidden "id" envía el id de la tarea.
+                        El campo hidden "completed" se envía solo si el checkbox está marcado
+                        (comportamiento estándar de HTML: checkboxes no marcados no envían nada).
+                    -->
+                    <form method="POST" action="?action=toggle">
+                        <input type="hidden" name="id" value="<?= $task['id'] ?>">
+                        <input
+                            type="checkbox"
+                            id="task<?= $task['id'] ?>"
+                            class="task-item__checkbox"
+                            name="completed"
+                            <?= $task['completed'] ? 'checked' : '' ?>
+                            onchange="this.form.submit()"
+                        >
+                        <label for="task<?= $task['id'] ?>" class="task-item__checkmark"></label>
+                    </form>
                 </div>
                 <div class="task-item__content">
                     <h3 class="task-item__title"><?= $task['title'] ?></h3>
@@ -106,8 +88,17 @@
                     <span class="task-item__date"><?= $task['created_at'] ?></span>
                 </div>
                 <div class="task-item__actions">
-                    <button class="btn btn--small btn--edit" title="Editar">Editar</button>
-                    <button class="btn btn--small btn--danger" title="Eliminar">Eliminar</button>
+                    <!-- Enlace al formulario de edición, pasando el id por URL -->
+                    <a href="?action=edit&id=<?= $task['id'] ?>" class="btn btn--small btn--edit" title="Editar">Editar</a>
+
+                    <!-- Formulario para eliminar (POST, nunca GET) -->
+                    <form method="POST" action="?action=delete" style="display:inline;">
+                        <input type="hidden" name="id" value="<?= $task['id'] ?>">
+                        <button type="submit" class="btn btn--small btn--danger" title="Eliminar"
+                            onclick="return confirm('¿Eliminar esta tarea?')">
+                            Eliminar
+                        </button>
+                    </form>
                 </div>
             </article>
             <?php endforeach; ?>
