@@ -1,26 +1,23 @@
 <?php
 /**
- * Fase 3 — Commit 10: SELECT — leer tareas desde la base de datos
+ * Fase 3 — Commit 11: CRUD completo (Create, Read, Update, Delete)
  *
- * ¿Qué cambió?
- * Antes: los datos estaban hardcodeados en un array dentro del constructor.
- * Ahora: los datos vienen de MySQL usando PDO y sentencias SQL.
+ * CRUD son las 4 operaciones básicas sobre datos:
+ *   C — Create  → INSERT INTO  (crear una tarea nueva)
+ *   R — Read    → SELECT       (leer tareas) — ya lo teníamos
+ *   U — Update  → UPDATE SET   (modificar una tarea existente)
+ *   D — Delete  → DELETE FROM  (eliminar una tarea)
  *
  * Conceptos nuevos:
- *   - PDO::query(): ejecuta una consulta SQL y devuelve los resultados
- *   - PDO::prepare(): prepara una consulta con placeholders (más seguro)
- *   - fetchAll(): obtiene TODAS las filas como un array de arrays
- *   - fetch(): obtiene UNA sola fila
- *   - COUNT(*): función SQL que cuenta filas
- *   - WHERE: filtra resultados por condición
- *   - ORDER BY: ordena los resultados
+ *   - INSERT INTO: crea una nueva fila en la tabla
+ *   - UPDATE SET WHERE: modifica columnas de una fila existente
+ *   - DELETE FROM WHERE: elimina una fila de la tabla
+ *   - lastInsertId(): obtiene el id generado por AUTO_INCREMENT
+ *   - Placeholders con nombre (:title) en vez de posicionales (?)
+ *     Más legible cuando hay muchos parámetros
  *
- * La interfaz pública del modelo NO cambia:
- *   $taskModel->getAll()        — sigue funcionando igual
- *   $taskModel->countTotal()    — sigue funcionando igual
- * El controlador y la vista no necesitan cambios.
- * Esa es la ventaja de MVC: puedes cambiar cómo se obtienen los datos
- * sin tocar el resto de la aplicación.
+ * Todos los métodos que reciben datos externos usan prepare() + execute()
+ * para prevenir SQL injection. NUNCA concatenamos variables en el SQL.
  */
 class Task
 {
@@ -120,5 +117,123 @@ class Task
         $stmt = $this->db->prepare('SELECT * FROM tasks WHERE completed = ? ORDER BY created_at DESC');
         $stmt->execute([$completed ? 1 : 0]);
         return $stmt->fetchAll();
+    }
+
+    // =====================================================================
+    // CRUD: Create, Read (ya hecho arriba), Update, Delete
+    // =====================================================================
+
+    /**
+     * Busca una tarea por su id.
+     *
+     * SQL: SELECT * FROM tasks WHERE id = :id
+     *
+     * Usamos placeholder con nombre (:id) en vez de posicional (?).
+     * Ambos son igual de seguros, pero los nombres son más legibles
+     * cuando hay muchos parámetros.
+     *
+     * fetch() devuelve un array asociativo o false si no encuentra nada.
+     * El tipo de retorno "array|false" indica ambas posibilidades.
+     */
+    public function findById(int $id): array|false
+    {
+        $stmt = $this->db->prepare('SELECT * FROM tasks WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch();
+    }
+
+    /**
+     * CREATE: inserta una nueva tarea en la base de datos.
+     *
+     * SQL: INSERT INTO tasks (title, description) VALUES (:title, :description)
+     *   - Solo insertamos title y description
+     *   - id: lo genera MySQL automáticamente (AUTO_INCREMENT)
+     *   - completed: toma el valor por defecto (0 = pendiente)
+     *   - created_at/updated_at: MySQL los llena con CURRENT_TIMESTAMP
+     *
+     * lastInsertId(): devuelve el id que MySQL asignó a la nueva fila.
+     * Lo convertimos a int porque PDO lo devuelve como string.
+     *
+     * @return int — el id de la tarea recién creada
+     */
+    public function create(string $title, string $description = ''): int
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO tasks (title, description) VALUES (:title, :description)'
+        );
+        $stmt->execute([
+            'title' => $title,
+            'description' => $description,
+        ]);
+
+        // lastInsertId() nos da el id auto-generado por MySQL
+        return (int) $this->db->lastInsertId();
+    }
+
+    /**
+     * UPDATE: modifica el título y descripción de una tarea existente.
+     *
+     * SQL: UPDATE tasks SET title = :title, description = :description WHERE id = :id
+     *   - SET: indica qué columnas cambiar y sus nuevos valores
+     *   - WHERE id = :id: MUY IMPORTANTE — sin WHERE, actualizaría TODAS las filas
+     *
+     * rowCount(): devuelve cuántas filas fueron afectadas.
+     * Si devuelve 0, significa que el id no existe o los datos no cambiaron.
+     *
+     * @return bool — true si se actualizó alguna fila, false si no
+     */
+    public function update(int $id, string $title, string $description = ''): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE tasks SET title = :title, description = :description WHERE id = :id'
+        );
+        $stmt->execute([
+            'id' => $id,
+            'title' => $title,
+            'description' => $description,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    /**
+     * Cambia el estado completado/pendiente de una tarea.
+     *
+     * SQL: UPDATE tasks SET completed = :completed WHERE id = :id
+     *
+     * Recibe un boolean pero lo convertimos a int (0 o 1) para MySQL,
+     * porque MySQL no tiene tipo boolean nativo — usa TINYINT(1).
+     */
+    public function toggleComplete(int $id, bool $completed): bool
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE tasks SET completed = :completed WHERE id = :id'
+        );
+        $stmt->execute([
+            'id' => $id,
+            'completed' => $completed ? 1 : 0,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    /**
+     * DELETE: elimina una tarea de la base de datos.
+     *
+     * SQL: DELETE FROM tasks WHERE id = :id
+     *   - DELETE FROM: elimina filas de la tabla
+     *   - WHERE id = :id: MUY IMPORTANTE — sin WHERE, eliminaría TODAS las filas
+     *
+     * ¡CUIDADO! Esta operación es irreversible. Una vez eliminada,
+     * la tarea no se puede recuperar (a menos que tengas un backup).
+     *
+     * @return bool — true si se eliminó, false si el id no existía
+     */
+    public function delete(int $id): bool
+    {
+        $stmt = $this->db->prepare('DELETE FROM tasks WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->rowCount() > 0;
     }
 }
