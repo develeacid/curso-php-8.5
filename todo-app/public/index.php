@@ -1,131 +1,46 @@
 <?php
 /**
- * Fase 2 — Commit 6: Front Controller
+ * Fase 2 — Commit 7: Controladores y Vistas
  *
- * Conceptos: punto de entrada único, rutas, separación public vs privado
+ * Conceptos: MVC (Modelo-Vista-Controlador), separación de responsabilidades
  *
- * ¿Qué es un Front Controller?
- * Es un único archivo PHP que recibe TODAS las peticiones del navegador.
- * En vez de que el usuario acceda directamente a cada archivo PHP,
- * todo pasa por public/index.php, que decide qué hacer.
+ * Antes: public/index.php hacía TODO (cargar datos, calcular, mostrar HTML).
+ * Ahora: public/index.php solo inicializa y delega al controlador.
  *
- * ¿Por qué?
- * 1. Seguridad: solo la carpeta public/ es accesible desde el navegador.
- *    Los archivos en includes/ (config, funciones, datos) quedan protegidos.
- * 2. Control: podemos decidir qué mostrar según la URL (rutas).
- * 3. Organización: un solo lugar donde se inicializa la aplicación.
+ * Flujo de una petición:
+ *   1. El navegador pide http://localhost:8000/
+ *   2. public/index.php (este archivo) recibe la petición
+ *   3. Carga la configuración y las funciones necesarias
+ *   4. Llama al controlador: taskIndex()
+ *   5. El controlador prepara los datos y carga la vista
+ *   6. La vista genera el HTML completo que ve el usuario
  *
- * Estructura actual:
+ * Estructura MVC:
  *   todo-app/
- *   ├── public/          ← Solo esta carpeta es accesible desde el navegador
- *   │   ├── index.php    ← Front Controller (este archivo)
- *   │   ├── css/
- *   │   ├── js/
- *   │   └── images/
- *   └── includes/        ← NO accesible desde el navegador (protegido)
- *       ├── config.php
- *       ├── functions.php
- *       └── data.php
- *
- * Antes: php -S localhost:8000 (servía todo el proyecto)
- * Ahora: php -S localhost:8000 -t public/ (solo sirve la carpeta public/)
+ *   ├── app/
+ *   │   ├── controllers/
+ *   │   │   └── TaskController.php  ← Lógica (prepara datos)
+ *   │   └── views/
+ *   │       └── tasks/index.php     ← Vista (genera el HTML)
+ *   ├── includes/
+ *   │   ├── config.php              ← Configuración
+ *   │   ├── functions.php           ← Funciones reutilizables
+ *   │   └── data.php                ← Datos (fuente estática)
+ *   └── public/
+ *       └── index.php               ← Front Controller (este archivo)
  */
 
-// __DIR__ es una constante mágica que contiene la ruta del archivo actual.
-// Con dirname(__DIR__) subimos un nivel: de public/ a todo-app/
-// Así podemos acceder a includes/ desde public/index.php de forma segura.
+// Ruta base del proyecto
 $basePath = dirname(__DIR__);
 
-// Cargamos los archivos necesarios usando la ruta base
+// Cargar configuración y funciones
 require $basePath . '/includes/config.php';
 require_once $basePath . '/includes/functions.php';
-require $basePath . '/includes/data.php';
 
-// -- Estadísticas --
-$totalTasks = countTotalTasks($tasks);
-$completedTasks = countCompletedTasks($tasks);
-$pendingTasks = countPendingTasks($tasks);
+// Cargar el controlador de tareas
+require_once $basePath . '/app/controllers/TaskController.php';
 
-// Cargamos la vista (header + contenido + footer)
-include $basePath . '/includes/header.php';
-?>
-
-    <main class="container main">
-        <!-- Estadísticas -->
-        <section class="stats">
-            <div class="stats__card">
-                <span class="stats__number"><?= $totalTasks ?></span>
-                <span class="stats__label">Total</span>
-            </div>
-            <div class="stats__card stats__card--success">
-                <span class="stats__number"><?= $completedTasks ?></span>
-                <span class="stats__label">Completadas</span>
-            </div>
-            <div class="stats__card stats__card--warning">
-                <span class="stats__number"><?= $pendingTasks ?></span>
-                <span class="stats__label">Pendientes</span>
-            </div>
-        </section>
-
-        <!-- Formulario de nueva tarea -->
-        <section class="task-form">
-            <h2 class="task-form__title">Nueva tarea</h2>
-            <form id="taskForm" class="task-form__form">
-                <div class="task-form__group">
-                    <label for="taskTitle" class="task-form__label">Titulo</label>
-                    <input
-                        type="text"
-                        id="taskTitle"
-                        class="task-form__input"
-                        placeholder="Escribe una nueva tarea..."
-                        required
-                    >
-                </div>
-                <div class="task-form__group">
-                    <label for="taskDescription" class="task-form__label">Descripcion</label>
-                    <textarea
-                        id="taskDescription"
-                        class="task-form__textarea"
-                        placeholder="Descripcion opcional..."
-                        rows="3"
-                    ></textarea>
-                </div>
-                <button type="submit" class="btn btn--primary">Agregar tarea</button>
-            </form>
-        </section>
-
-        <!-- Filtros -->
-        <section class="filters">
-            <button class="filters__btn filters__btn--active" data-filter="all">Todas</button>
-            <button class="filters__btn" data-filter="pending">Pendientes</button>
-            <button class="filters__btn" data-filter="completed">Completadas</button>
-        </section>
-
-        <!-- Lista de tareas -->
-        <section class="task-list" id="taskList">
-            <?php foreach ($tasks as $task): ?>
-            <article class="task-item<?php if ($task['completed']): ?> task-item--completed<?php endif; ?>">
-                <div class="task-item__check">
-                    <input
-                        type="checkbox"
-                        id="task<?= $task['id'] ?>"
-                        class="task-item__checkbox"
-                        <?= $task['completed'] ? 'checked' : '' ?>
-                    >
-                    <label for="task<?= $task['id'] ?>" class="task-item__checkmark"></label>
-                </div>
-                <div class="task-item__content">
-                    <h3 class="task-item__title"><?= $task['title'] ?></h3>
-                    <p class="task-item__description"><?= $task['description'] ?></p>
-                    <span class="task-item__date"><?= $task['date'] ?></span>
-                </div>
-                <div class="task-item__actions">
-                    <button class="btn btn--small btn--edit" title="Editar">Editar</button>
-                    <button class="btn btn--small btn--danger" title="Eliminar">Eliminar</button>
-                </div>
-            </article>
-            <?php endforeach; ?>
-        </section>
-    </main>
-
-<?php include $basePath . '/includes/footer.php'; ?>
+// Ejecutar la acción del controlador
+// Por ahora solo tenemos una acción: listar tareas.
+// En fases posteriores, aquí decidiremos qué acción ejecutar según la URL.
+taskIndex($basePath);
