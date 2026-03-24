@@ -1,13 +1,17 @@
 <?php
 /**
- * Fase 1 — Commit 3: Estructuras de control
+ * Fase 1 — Commit 4: Funciones
  *
- * Conceptos: array indexado, foreach, if/else, operador ternario
+ * Conceptos: function, parámetros, return, valores por defecto, tipo de retorno
  *
- * Antes teníamos $task1, $task2... por separado y el HTML repetido 5 veces.
- * Ahora agrupamos todas las tareas en un solo array $tasks y usamos
- * foreach para recorrerlo. Con if/else controlamos las clases CSS
- * y el atributo checked según el estado de cada tarea.
+ * Antes la lógica de contar tareas estaba suelta en el archivo.
+ * Ahora la encapsulamos en funciones reutilizables. Una función:
+ *   1. Recibe datos (parámetros)
+ *   2. Procesa esos datos
+ *   3. Devuelve un resultado (return)
+ *
+ * Ventaja: si necesitamos contar tareas en otro lugar, llamamos a la función
+ * en vez de copiar y pegar el foreach.
  */
 
 // -- Configuración de la página --
@@ -15,7 +19,79 @@ $appName = 'Todo App';
 $appSubtitle = 'Gestiona tus tareas de forma sencilla';
 $currentYear = 2026;
 
-// -- Datos de las tareas (array de arrays asociativos) --
+// -- Funciones --
+
+/**
+ * Cuenta el total de tareas en un array.
+ *
+ * count() es una función nativa de PHP que devuelve el número de elementos
+ * de un array. No necesitamos un foreach para esto.
+ *
+ * @param array $tasks — el array de tareas a contar
+ * @return int — el número total de tareas
+ */
+function countTotalTasks(array $tasks): int
+{
+    return count($tasks);
+}
+
+/**
+ * Cuenta las tareas completadas.
+ *
+ * Recorremos el array y contamos solo las que tienen 'completed' => true.
+ * La función recibe el array como parámetro y devuelve un integer.
+ *
+ * @param array $tasks — el array de tareas
+ * @return int — el número de tareas completadas
+ */
+function countCompletedTasks(array $tasks): int
+{
+    $count = 0;
+    foreach ($tasks as $task) {
+        if ($task['completed']) {
+            $count++;
+        }
+    }
+    return $count;
+}
+
+/**
+ * Calcula las tareas pendientes.
+ *
+ * Reutilizamos las funciones anteriores en vez de repetir lógica.
+ * Una función puede llamar a otras funciones.
+ *
+ * @param array $tasks — el array de tareas
+ * @return int — el número de tareas pendientes
+ */
+function countPendingTasks(array $tasks): int
+{
+    return countTotalTasks($tasks) - countCompletedTasks($tasks);
+}
+
+/**
+ * Filtra tareas por estado (completadas o pendientes).
+ *
+ * El segundo parámetro $completed tiene un valor por defecto (true).
+ * Si llamas filterTasks($tasks) sin segundo argumento, filtra las completadas.
+ * Si llamas filterTasks($tasks, false), filtra las pendientes.
+ *
+ * @param array $tasks — el array de tareas
+ * @param bool $completed — el estado a filtrar (por defecto: true)
+ * @return array — un nuevo array solo con las tareas que coinciden
+ */
+function filterTasks(array $tasks, bool $completed = true): array
+{
+    $filtered = [];
+    foreach ($tasks as $task) {
+        if ($task['completed'] === $completed) {
+            $filtered[] = $task; // [] añade al final del array
+        }
+    }
+    return $filtered;
+}
+
+// -- Datos de las tareas --
 $tasks = [
     [
         'id' => 1,
@@ -54,26 +130,10 @@ $tasks = [
     ],
 ];
 
-// -- Estadísticas calculadas con estructuras de control --
-// Inicializamos contadores en 0 antes de recorrer el array
-$totalTasks = 0;
-$completedTasks = 0;
-
-// foreach recorre cada elemento del array $tasks
-// En cada vuelta, $task contiene un array asociativo con los datos de una tarea
-foreach ($tasks as $task) {
-    // Incrementamos el total por cada tarea que encontramos
-    $totalTasks++;
-
-    // if evalúa una condición: si $task['completed'] es true, entra al bloque
-    // Los booleans (true/false) se evalúan directamente, no necesitan comparación
-    if ($task['completed']) {
-        $completedTasks++;
-    }
-}
-
-// Calculamos las pendientes restando: no necesitamos otro foreach
-$pendingTasks = $totalTasks - $completedTasks;
+// -- Estadísticas: ahora usamos funciones en vez de código suelto --
+$totalTasks = countTotalTasks($tasks);
+$completedTasks = countCompletedTasks($tasks);
+$pendingTasks = countPendingTasks($tasks);
 ?>
 <!DOCTYPE html>
 <html lang="es">
