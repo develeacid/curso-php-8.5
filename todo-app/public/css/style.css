@@ -410,3 +410,27 @@ body {
         flex-wrap: wrap;
     }
 }
+
+/* ============================================
+   Alertas
+   ============================================ */
+.alert {
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+}
+
+.alert--error {
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+}
+
+.alert--error ul {
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
+.alert--error li {
+    margin-bottom: 0.25rem;
+}

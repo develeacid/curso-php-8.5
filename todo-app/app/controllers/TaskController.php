@@ -1,26 +1,69 @@
 <?php
 /**
- * Fase 4 — Commit 12: Formularios y $_POST
+ * Fase 4 — Commit 13: Validación y sanitización
+ *
+ * ¿Por qué validar?
+ * NUNCA confíes en los datos del usuario. Cualquier dato que venga de $_POST
+ * o $_GET puede ser manipulado. Un usuario malintencionado podría:
+ *   - Enviar campos vacíos (saltándose el "required" del HTML)
+ *   - Enviar texto con etiquetas HTML/JavaScript (<script>alert('hack')</script>)
+ *   - Enviar datos demasiado largos o con caracteres especiales
+ *
+ * La validación del HTML (required, maxlength) es solo UX — se puede saltar.
+ * La validación en PHP es la que realmente protege tu aplicación.
  *
  * Conceptos nuevos:
- *   - $_POST: array con datos enviados por formularios con method="POST"
- *   - $_GET: array con parámetros de la URL (?action=edit&id=3)
- *   - $_SERVER['REQUEST_METHOD']: indica si es GET o POST
- *   - header('Location: ...'): redirige al navegador a otra URL
- *   - exit: detiene la ejecución de PHP (obligatorio después de un redirect)
- *
- * ¿Por qué GET y POST?
- *   - GET: para OBTENER/MOSTRAR datos (listar, ver formulario)
- *   - POST: para ENVIAR/MODIFICAR datos (crear, editar, eliminar)
- *   Regla: nunca modifiques datos con GET. Un enlace podría ejecutar la acción
- *   sin que el usuario lo sepa (ej. un bot siguiendo enlaces).
- *
- * Patrón POST-Redirect-GET:
- *   1. El usuario envía un formulario (POST)
- *   2. El servidor procesa los datos y redirige (header Location)
- *   3. El navegador hace un GET a la nueva URL
- *   Esto evita que al refrescar la página se reenvíe el formulario.
+ *   - trim(): elimina espacios al inicio y final de un string
+ *   - htmlspecialchars(): convierte caracteres especiales a entidades HTML
+ *     "<script>" se convierte en "&lt;script&gt;" — se MUESTRA pero no se EJECUTA
+ *   - mb_strlen(): cuenta caracteres (multibyte-safe, funciona con acentos/emojis)
+ *   - Errores de validación: se devuelven a la vista para mostrarlos al usuario
  */
+
+/**
+ * Sanitiza un string: elimina espacios y convierte caracteres HTML peligrosos.
+ *
+ * Esta función se aplica a TODOS los datos que vienen del usuario antes de:
+ *   1. Validarlos (comprobar que cumplen las reglas)
+ *   2. Guardarlos en la BD
+ *   3. Mostrarlos en la página
+ *
+ * htmlspecialchars() previene XSS (Cross-Site Scripting):
+ *   Si un usuario escribe <script>alert('hack')</script> como título,
+ *   sin htmlspecialchars se ejecutaría el JavaScript en el navegador de otros usuarios.
+ *   Con htmlspecialchars se muestra como texto plano: &lt;script&gt;...
+ *
+ * ENT_QUOTES: convierte también las comillas simples y dobles
+ * 'UTF-8': la codificación de caracteres (soporta acentos, ñ, emojis)
+ */
+function sanitize(string $value): string
+{
+    return htmlspecialchars(trim($value), ENT_QUOTES, 'UTF-8');
+}
+
+/**
+ * Valida los datos de una tarea.
+ *
+ * Devuelve un array de errores. Si está vacío, los datos son válidos.
+ * Reglas:
+ *   - El título es obligatorio y no puede estar vacío
+ *   - El título no puede superar 255 caracteres (límite del VARCHAR en la BD)
+ *
+ * @param string $title — título ya sanitizado
+ * @return array — array de mensajes de error (vacío si todo es válido)
+ */
+function validateTask(string $title): array
+{
+    $errors = [];
+
+    if ($title === '') {
+        $errors[] = 'El título es obligatorio.';
+    } elseif (mb_strlen($title) > 255) {
+        $errors[] = 'El título no puede superar los 255 caracteres.';
+    }
+
+    return $errors;
+}
 
 /**
  * Acción: listar todas las tareas.
@@ -41,54 +84,53 @@ function taskIndex(string $basePath): void
 
 /**
  * Acción: crear una nueva tarea.
- *
- * Si la petición es GET: muestra el formulario vacío.
- * Si la petición es POST: procesa los datos y crea la tarea.
  */
 function taskCreate(string $basePath): void
 {
     global $appName, $appSubtitle, $currentYear;
 
-    // $_SERVER['REQUEST_METHOD'] nos dice si el navegador hizo GET o POST
+    // Variables para la vista (formulario vacío por defecto)
+    $errors = [];
+    $title = '';
+    $description = '';
+
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        // El usuario envió el formulario.
-        // $_POST contiene los datos: $_POST['title'], $_POST['description']
-        // Los nombres coinciden con el atributo "name" de los inputs del formulario.
-        $title = $_POST['title'] ?? '';
-        $description = $_POST['description'] ?? '';
+        // 1. Sanitizar: limpiar los datos del usuario
+        $title = sanitize($_POST['title'] ?? '');
+        $description = sanitize($_POST['description'] ?? '');
 
-        // Crear la tarea en la base de datos
-        $taskModel = new Task();
-        $taskModel->create($title, $description);
+        // 2. Validar: comprobar que los datos cumplen las reglas
+        $errors = validateTask($title);
 
-        // Redirigir al listado (patrón POST-Redirect-GET)
-        // header() envía una cabecera HTTP al navegador.
-        // "Location:" le dice al navegador que vaya a esa URL.
-        header('Location: /');
-        exit; // SIEMPRE poner exit después de un redirect
+        // 3. Solo guardar si no hay errores
+        if (empty($errors)) {
+            $taskModel = new Task();
+            $taskModel->create($title, $description);
+
+            header('Location: /');
+            exit;
+        }
+
+        // Si hay errores, NO redirigimos.
+        // Cargamos la vista de nuevo con los errores y los datos que el usuario escribió,
+        // para que no tenga que volver a escribir todo.
     }
 
-    // Si llegamos aquí, es un GET → mostrar el formulario
     require $basePath . '/app/views/tasks/create.php';
 }
 
 /**
  * Acción: editar una tarea existente.
- *
- * GET: muestra el formulario con los datos actuales de la tarea.
- * POST: guarda los cambios.
  */
 function taskEdit(string $basePath): void
 {
     global $appName, $appSubtitle, $currentYear;
 
-    // Obtenemos el id de la URL: ?action=edit&id=3
-    // (int) convierte a entero para asegurar que es un número válido
     $id = (int) ($_GET['id'] ?? 0);
+    $errors = [];
 
     $taskModel = new Task();
 
-    // Buscamos la tarea. Si no existe, redirigimos al listado.
     $task = $taskModel->findById($id);
     if ($task === false) {
         header('Location: /');
@@ -96,27 +138,31 @@ function taskEdit(string $basePath): void
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $title = $_POST['title'] ?? '';
-        $description = $_POST['description'] ?? '';
+        $title = sanitize($_POST['title'] ?? '');
+        $description = sanitize($_POST['description'] ?? '');
 
-        $taskModel->update($id, $title, $description);
+        $errors = validateTask($title);
 
-        header('Location: /');
-        exit;
+        if (empty($errors)) {
+            $taskModel->update($id, $title, $description);
+
+            header('Location: /');
+            exit;
+        }
+
+        // Si hay errores, mostramos el formulario con los datos enviados (no los de la BD)
+        $task['title'] = $title;
+        $task['description'] = $description;
     }
 
-    // GET → mostrar formulario con datos actuales
     require $basePath . '/app/views/tasks/edit.php';
 }
 
 /**
  * Acción: eliminar una tarea.
- *
- * Solo acepta POST — nunca eliminamos datos con GET.
  */
 function taskDelete(): void
 {
-    // Solo procesamos si es POST
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = (int) ($_POST['id'] ?? 0);
 
@@ -129,16 +175,12 @@ function taskDelete(): void
 }
 
 /**
- * Acción: cambiar el estado completado/pendiente de una tarea.
- *
- * Solo acepta POST.
+ * Acción: cambiar el estado completado/pendiente.
  */
 function taskToggle(): void
 {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = (int) ($_POST['id'] ?? 0);
-        // isset() verifica si la clave existe en el array.
-        // Si el checkbox está marcado, envía su valor. Si no, no envía nada.
         $completed = isset($_POST['completed']);
 
         $taskModel = new Task();

@@ -44,13 +44,29 @@
                 El front controller lee action=create y llama a taskCreate(),
                 que esta vez detecta REQUEST_METHOD === POST y procesa los datos.
             -->
+            <?php
+                // Mostramos los errores de validación (si los hay).
+                // $errors es un array que el controlador preparó.
+                // Si la validación falló, contiene mensajes como "El título es obligatorio."
+            ?>
+            <?php if (!empty($errors)): ?>
+            <div class="alert alert--error">
+                <ul>
+                    <?php foreach ($errors as $error): ?>
+                    <li><?= $error ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+            <?php endif; ?>
+
             <form method="POST" action="?action=create" class="task-form__form">
                 <div class="task-form__group">
                     <label for="title" class="task-form__label">Título</label>
                     <!--
-                        name="title": MUY IMPORTANTE. Este atributo define la clave
-                        con la que PHP recibe el dato: $_POST['title'].
-                        Sin name, PHP no recibe nada del campo.
+                        name="title": define la clave en $_POST['title'].
+                        value="<?= $title ?>": si hubo errores, rellenamos con lo que
+                        el usuario ya escribió para que no pierda su trabajo.
+                        $title ya viene sanitizado desde el controlador.
                     -->
                     <input
                         type="text"
@@ -58,6 +74,7 @@
                         name="title"
                         class="task-form__input"
                         placeholder="Escribe el título de la tarea..."
+                        value="<?= $title ?>"
                         required
                     >
                 </div>
@@ -69,7 +86,7 @@
                         class="task-form__textarea"
                         placeholder="Descripción opcional..."
                         rows="3"
-                    ></textarea>
+                    ><?= $description ?></textarea>
                 </div>
                 <div class="task-form__actions">
                     <button type="submit" class="btn btn--primary">Crear tarea</button>

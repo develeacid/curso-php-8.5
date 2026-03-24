@@ -35,6 +35,16 @@
                 El action incluye el id en la URL para que el controlador
                 sepa qué tarea actualizar: $_GET['id'].
             -->
+            <?php if (!empty($errors)): ?>
+            <div class="alert alert--error">
+                <ul>
+                    <?php foreach ($errors as $error): ?>
+                    <li><?= $error ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+            <?php endif; ?>
+
             <form method="POST" action="?action=edit&id=<?= $task['id'] ?>" class="task-form__form">
                 <div class="task-form__group">
                     <label for="title" class="task-form__label">Título</label>
