@@ -46,27 +46,42 @@
             </div>
         </section>
 
-        <!-- Botón para crear nueva tarea -->
-        <section class="task-form">
-            <!--
-                El enlace apunta a ?action=create.
-                El front controller (public/index.php) lee $_GET['action']
-                y ejecuta la función taskCreate() del controlador.
-            -->
-            <a href="?action=create" class="btn btn--primary">Nueva tarea</a>
+        <!-- Toolbar: búsqueda, filtros y acciones -->
+        <section class="toolbar">
+            <div class="toolbar__search">
+                <input
+                    type="text"
+                    id="searchInput"
+                    class="task-form__input"
+                    placeholder="Buscar tareas..."
+                >
+            </div>
+            <div class="toolbar__actions">
+                <!-- Filtros -->
+                <div class="filters">
+                    <button class="filters__btn filters__btn--active" data-filter="all">Todas</button>
+                    <button class="filters__btn" data-filter="pending">Pendientes</button>
+                    <button class="filters__btn" data-filter="completed">Completadas</button>
+                </div>
+                <a href="?action=create" class="btn btn--primary">Nueva tarea</a>
+            </div>
         </section>
 
-        <!-- Filtros -->
-        <section class="filters">
-            <button class="filters__btn filters__btn--active" data-filter="all">Todas</button>
-            <button class="filters__btn" data-filter="pending">Pendientes</button>
-            <button class="filters__btn" data-filter="completed">Completadas</button>
-        </section>
+        <!-- Ordenamiento -->
+        <div class="sort-bar">
+            <span class="sort-bar__label">Ordenar:</span>
+            <button class="sort-bar__btn" data-sort="title">Título</button>
+            <button class="sort-bar__btn" data-sort="date">Fecha</button>
+        </div>
 
         <!-- Lista de tareas -->
         <section class="task-list" id="taskList">
             <?php foreach ($tasks as $task): ?>
-            <article class="task-item<?php if ($task['completed']): ?> task-item--completed<?php endif; ?>">
+            <article
+                class="task-item<?php if ($task['completed']): ?> task-item--completed<?php endif; ?>"
+                data-title="<?= strtolower($task['title']) ?>"
+                data-date="<?= $task['created_at'] ?>"
+            >
                 <div class="task-item__check">
                     <!--
                         Formulario para cambiar estado completado/pendiente.

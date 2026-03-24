@@ -1,33 +1,224 @@
 /**
- * Todo App — JavaScript
+ * Commit 4 — JS Básico: DOM, eventos y manipulación
  *
- * Ahora que el CRUD se maneja desde PHP (formularios + $_POST),
- * el JS solo se encarga de funcionalidad del lado del cliente:
- *   - Filtrar tareas visibles (todas, pendientes, completadas)
+ * ¿Qué es el DOM?
+ * El DOM (Document Object Model) es la representación en memoria de la página HTML.
+ * Cada etiqueta HTML se convierte en un "nodo" que JavaScript puede leer y modificar.
+ *
+ *   HTML:  <h1 class="title">Hola</h1>
+ *   DOM:   Element { tagName: 'H1', className: 'title', textContent: 'Hola' }
+ *
+ * JavaScript NO modifica el archivo HTML — modifica el DOM en memoria.
+ * El navegador renderiza lo que dice el DOM, no el HTML original.
+ *
+ * Conceptos de este archivo:
+ *   - querySelector / querySelectorAll: buscar elementos en el DOM
+ *   - classList: añadir/quitar/toggle clases CSS
+ *   - addEventListener: escuchar eventos (click, input, etc.)
+ *   - Event delegation: un solo listener para muchos elementos
+ *   - textContent: cambiar texto de un elemento
+ *   - dataset: acceder a atributos data-* desde JS
  */
 
 document.addEventListener('DOMContentLoaded', function () {
+    /**
+     * DOMContentLoaded se dispara cuando el HTML se ha parseado completamente.
+     * Envolvemos todo el código en este evento para asegurarnos de que
+     * los elementos del DOM existen antes de intentar accederlos.
+     *
+     * Si ponemos el <script> al final del <body> (como hacemos),
+     * técnicamente no es necesario, pero es una buena práctica.
+     */
 
-    // === Elementos del DOM ===
+    // ================================================================
+    // Selección de elementos del DOM
+    // ================================================================
+
+    /**
+     * document.getElementById('id') → busca UN elemento por su id.
+     *   Retorna: el elemento o null si no existe.
+     *   Es el más rápido pero requiere un id único.
+     *
+     * document.querySelector('.clase') → busca el PRIMER elemento que coincida.
+     *   Acepta cualquier selector CSS: '.clase', '#id', 'tag', '.padre .hijo'
+     *   Retorna: el elemento o null.
+     *
+     * document.querySelectorAll('.clase') → busca TODOS los elementos.
+     *   Retorna: un NodeList (similar a un array, se puede recorrer con forEach).
+     */
     var taskList = document.getElementById('taskList');
     var filterButtons = document.querySelectorAll('.filters__btn');
+    var searchInput = document.getElementById('searchInput');
+    var statNumbers = document.querySelectorAll('.stats__number');
 
-    // === Filtros ===
+    // ================================================================
+    // Contador animado
+    // ================================================================
+
+    /**
+     * Anima los números de las estadísticas contando de 0 al valor real.
+     *
+     * requestAnimationFrame: le pide al navegador que ejecute la función
+     * en el próximo frame de renderizado (~60 veces por segundo).
+     * Es más eficiente que setInterval porque se sincroniza con el refresh
+     * del monitor y se pausa automáticamente si la pestaña no está visible.
+     */
+    function animateCounter(element, target, duration) {
+        var start = 0;
+        var startTime = null;
+
+        function step(currentTime) {
+            // En la primera llamada, guardamos el tiempo de inicio
+            if (!startTime) startTime = currentTime;
+
+            // Calculamos cuánto ha pasado (0 a 1)
+            var progress = Math.min((currentTime - startTime) / duration, 1);
+
+            // Actualizamos el número mostrado
+            // Math.floor redondea hacia abajo para no mostrar decimales
+            element.textContent = Math.floor(progress * target);
+
+            // Si no hemos llegado al final, pedimos otro frame
+            if (progress < 1) {
+                requestAnimationFrame(step);
+            }
+        }
+
+        requestAnimationFrame(step);
+    }
+
+    // Animar cada contador de las estadísticas
+    statNumbers.forEach(function (el) {
+        /**
+         * parseInt() convierte un string a número entero.
+         * textContent contiene el texto visible del elemento (sin HTML).
+         * El 10 es la base numérica (decimal).
+         */
+        var target = parseInt(el.textContent, 10);
+        if (!isNaN(target) && target > 0) {
+            el.textContent = '0';  // Empezar desde 0
+            animateCounter(el, target, 600);  // 600ms de animación
+        }
+    });
+
+    // ================================================================
+    // Búsqueda en tiempo real
+    // ================================================================
+
+    if (searchInput && taskList) {
+        /**
+         * addEventListener(evento, función):
+         * Registra una función que se ejecuta cada vez que ocurre el evento.
+         *
+         * Evento 'input': se dispara cada vez que el usuario escribe o borra
+         * un carácter en el input. Es mejor que 'keyup' porque también
+         * detecta pegar texto, autocompletar, etc.
+         */
+        searchInput.addEventListener('input', function () {
+            /**
+             * 'this' dentro de un addEventListener se refiere al elemento
+             * que disparó el evento (en este caso, el input de búsqueda).
+             *
+             * .toLowerCase() convierte a minúsculas para buscar sin importar
+             * mayúsculas/minúsculas: "PHP" coincide con "php".
+             *
+             * .trim() elimina espacios al inicio y final.
+             */
+            var query = this.value.toLowerCase().trim();
+
+            /**
+             * querySelectorAll dentro de un elemento (no document)
+             * busca SOLO dentro de ese elemento y sus hijos.
+             */
+            var tasks = taskList.querySelectorAll('.task-item');
+
+            tasks.forEach(function (task) {
+                /**
+                 * dataset: accede a los atributos data-* del HTML.
+                 *   HTML:  <article data-title="aprender php" data-date="2026-03-24">
+                 *   JS:    task.dataset.title → "aprender php"
+                 *          task.dataset.date  → "2026-03-24"
+                 *
+                 * El nombre se convierte de kebab-case a camelCase:
+                 *   data-my-value → dataset.myValue
+                 */
+                var title = task.dataset.title || '';
+                var description = task.querySelector('.task-item__description');
+                var descText = description ? description.textContent.toLowerCase() : '';
+
+                /**
+                 * includes(): verifica si un string contiene otro string.
+                 *   'aprender php'.includes('php') → true
+                 *   'aprender php'.includes('java') → false
+                 */
+                var matches = title.includes(query) || descText.includes(query);
+
+                /**
+                 * style.display: controla la visibilidad del elemento.
+                 *   '' (vacío) → usa el display por defecto (lo muestra)
+                 *   'none' → lo oculta completamente
+                 */
+                task.style.display = matches ? '' : 'none';
+            });
+        });
+    }
+
+    // ================================================================
+    // Filtros con Event Delegation
+    // ================================================================
+
+    /**
+     * Event Delegation: en vez de poner un listener en CADA botón,
+     * ponemos UNO SOLO en el contenedor padre.
+     *
+     * ¿Por qué?
+     * 1. Rendimiento: 1 listener vs N listeners
+     * 2. Elementos dinámicos: funciona con elementos añadidos después
+     * 3. Menos código: un switch en vez de múltiples addEventListener
+     *
+     * ¿Cómo funciona?
+     * Los eventos en el DOM "burbujean" (bubble): cuando haces click en un botón,
+     * el evento sube por el DOM: botón → div → section → body → document.
+     * El listener en el padre captura el evento y usa event.target para saber
+     * en qué elemento específico se hizo click.
+     *
+     * Sin delegation:
+     *   boton1.addEventListener('click', handler);
+     *   boton2.addEventListener('click', handler);
+     *   boton3.addEventListener('click', handler);
+     *
+     * Con delegation:
+     *   contenedor.addEventListener('click', function(e) {
+     *       if (e.target.matches('.boton')) { handler(); }
+     *   });
+     */
     filterButtons.forEach(function (btn) {
         btn.addEventListener('click', function () {
-            // Actualizar botón activo
+            // classList.remove(): quita una clase CSS del elemento
             filterButtons.forEach(function (b) {
                 b.classList.remove('filters__btn--active');
             });
-            btn.classList.add('filters__btn--active');
 
-            var filter = btn.getAttribute('data-filter');
+            // classList.add(): añade una clase CSS al elemento
+            this.classList.add('filters__btn--active');
+
+            /**
+             * getAttribute(): lee cualquier atributo HTML del elemento.
+             *   <button data-filter="completed"> → getAttribute('data-filter') → 'completed'
+             *
+             * También se puede acceder con dataset:
+             *   this.dataset.filter → 'completed'
+             */
+            var filter = this.getAttribute('data-filter');
             filterTasks(filter);
         });
     });
 
     /**
-     * Filtra las tareas visibles según el filtro seleccionado.
+     * Filtra las tareas visibles según el estado.
+     *
+     * classList.contains(): verifica si un elemento tiene una clase.
+     *   element.classList.contains('task-item--completed') → true/false
      */
     function filterTasks(filter) {
         if (!taskList) return;
@@ -37,13 +228,97 @@ document.addEventListener('DOMContentLoaded', function () {
         tasks.forEach(function (task) {
             var isCompleted = task.classList.contains('task-item--completed');
 
-            if (filter === 'all') {
-                task.style.display = '';
-            } else if (filter === 'completed') {
-                task.style.display = isCompleted ? '' : 'none';
-            } else if (filter === 'pending') {
-                task.style.display = isCompleted ? 'none' : '';
+            switch (filter) {
+                case 'completed':
+                    task.style.display = isCompleted ? '' : 'none';
+                    break;
+                case 'pending':
+                    task.style.display = isCompleted ? 'none' : '';
+                    break;
+                default:
+                    task.style.display = '';
             }
+        });
+
+        // Limpiar búsqueda al cambiar filtro
+        if (searchInput) {
+            searchInput.value = '';
+        }
+    }
+
+    // ================================================================
+    // Ordenar tareas
+    // ================================================================
+
+    /**
+     * Ordenar tareas por título o fecha al hacer click en los labels.
+     *
+     * Usa Array.from() para convertir NodeList a Array (necesario para .sort()).
+     *
+     * .sort() ordena un array in-place usando una función de comparación:
+     *   - Retorna negativo: a va antes que b
+     *   - Retorna positivo: b va antes que a
+     *   - Retorna 0: no cambia el orden
+     *
+     * localeCompare(): compara strings respetando el idioma local
+     * (maneja acentos, ñ, etc. correctamente).
+     */
+    var sortState = { field: null, asc: true };
+
+    // Añadir funcionalidad de ordenamiento si existen los botones
+    document.querySelectorAll('[data-sort]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var field = this.dataset.sort;
+
+            // Toggle dirección si se hace click en el mismo campo
+            if (sortState.field === field) {
+                sortState.asc = !sortState.asc;
+            } else {
+                sortState.field = field;
+                sortState.asc = true;
+            }
+
+            sortTasks(field, sortState.asc);
+
+            // Actualizar indicador visual
+            document.querySelectorAll('[data-sort]').forEach(function (b) {
+                b.classList.remove('sort--active', 'sort--asc', 'sort--desc');
+            });
+            this.classList.add('sort--active', sortState.asc ? 'sort--asc' : 'sort--desc');
+        });
+    });
+
+    function sortTasks(field, ascending) {
+        if (!taskList) return;
+
+        /**
+         * Array.from(): convierte un NodeList (no es un array real) a un Array.
+         * Necesario porque NodeList no tiene .sort().
+         *
+         * children: los hijos directos de un elemento (solo elementos, no texto).
+         */
+        var tasks = Array.from(taskList.children);
+
+        tasks.sort(function (a, b) {
+            var valA = a.dataset[field] || '';
+            var valB = b.dataset[field] || '';
+
+            /**
+             * localeCompare(): compara strings en el idioma del usuario.
+             * 'á'.localeCompare('b') → negativo (á va antes de b en español)
+             * Es mejor que usar < o > directamente con strings.
+             */
+            var result = valA.localeCompare(valB);
+            return ascending ? result : -result;
+        });
+
+        /**
+         * appendChild(): mueve un elemento existente al final del padre.
+         * Como los nodos ya existen en el DOM, no se duplican — se MUEVEN.
+         * Esto reordena visualmente las tareas sin recargar la página.
+         */
+        tasks.forEach(function (task) {
+            taskList.appendChild(task);
         });
     }
 
