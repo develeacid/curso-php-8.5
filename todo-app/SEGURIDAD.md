@@ -28,10 +28,13 @@ Esta lista cubre las vulnerabilidades más comunes (OWASP Top 10).
 - [x] Campos obligatorios verificados en el servidor
 
 ## Autenticación (Fase 5)
-- [ ] `password_hash()` para almacenar contraseñas
-- [ ] `password_verify()` para verificar contraseñas
-- [ ] Sesiones para mantener al usuario logueado
-- [ ] Rutas protegidas (solo usuarios autenticados)
+- [x] `password_hash()` para almacenar contraseñas
+- [x] `password_verify()` para verificar contraseñas
+- [x] Sesiones para mantener al usuario logueado
+- [x] Rutas protegidas (solo usuarios autenticados)
+- [x] Tareas filtradas por user_id (cada usuario ve solo las suyas)
+- [x] findById verifica ownership (defense in depth)
+- [x] Mensaje genérico en login fallido (no revela si el email existe)
 
 ## Buenas prácticas generales
 - [x] Archivos sensibles fuera de `public/` (config, modelos, controladores)
