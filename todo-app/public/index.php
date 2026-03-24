@@ -1,42 +1,53 @@
 <?php
 /**
- * Fase 1 — Commit 5: Includes (require / include)
+ * Fase 2 — Commit 6: Front Controller
  *
- * Conceptos: require, require_once, include, organización en archivos
+ * Conceptos: punto de entrada único, rutas, separación public vs privado
  *
- * Antes todo el código estaba en un solo archivo (index.php).
- * Ahora separamos en archivos con responsabilidades claras:
+ * ¿Qué es un Front Controller?
+ * Es un único archivo PHP que recibe TODAS las peticiones del navegador.
+ * En vez de que el usuario acceda directamente a cada archivo PHP,
+ * todo pasa por public/index.php, que decide qué hacer.
  *
- *   includes/config.php    → Configuración (variables globales)
- *   includes/functions.php → Funciones reutilizables
- *   includes/data.php      → Datos de las tareas
- *   includes/header.php    → HTML del <head> y <header>
- *   includes/footer.php    → HTML del <footer> y cierre de </body>
+ * ¿Por qué?
+ * 1. Seguridad: solo la carpeta public/ es accesible desde el navegador.
+ *    Los archivos en includes/ (config, funciones, datos) quedan protegidos.
+ * 2. Control: podemos decidir qué mostrar según la URL (rutas).
+ * 3. Organización: un solo lugar donde se inicializa la aplicación.
  *
- * index.php ahora es el "orquestador": carga lo que necesita y
- * solo contiene el HTML del contenido principal.
+ * Estructura actual:
+ *   todo-app/
+ *   ├── public/          ← Solo esta carpeta es accesible desde el navegador
+ *   │   ├── index.php    ← Front Controller (este archivo)
+ *   │   ├── css/
+ *   │   ├── js/
+ *   │   └── images/
+ *   └── includes/        ← NO accesible desde el navegador (protegido)
+ *       ├── config.php
+ *       ├── functions.php
+ *       └── data.php
+ *
+ * Antes: php -S localhost:8000 (servía todo el proyecto)
+ * Ahora: php -S localhost:8000 -t public/ (solo sirve la carpeta public/)
  */
 
-// require: carga un archivo. Si no existe, lanza error FATAL y se detiene.
-// Usamos require para archivos sin los cuales la app no puede funcionar.
-require 'includes/config.php';
+// __DIR__ es una constante mágica que contiene la ruta del archivo actual.
+// Con dirname(__DIR__) subimos un nivel: de public/ a todo-app/
+// Así podemos acceder a includes/ desde public/index.php de forma segura.
+$basePath = dirname(__DIR__);
 
-// require_once: igual que require, pero si ya fue cargado, no lo carga de nuevo.
-// Ideal para archivos con funciones o clases (evita "Cannot redeclare function").
-require_once 'includes/functions.php';
-
-// Cargamos los datos de las tareas
-require 'includes/data.php';
+// Cargamos los archivos necesarios usando la ruta base
+require $basePath . '/includes/config.php';
+require_once $basePath . '/includes/functions.php';
+require $basePath . '/includes/data.php';
 
 // -- Estadísticas --
 $totalTasks = countTotalTasks($tasks);
 $completedTasks = countCompletedTasks($tasks);
 $pendingTasks = countPendingTasks($tasks);
 
-// include: carga un archivo. Si no existe, lanza WARNING pero sigue ejecutando.
-// Usamos include para partes de la vista: si el header falla, al menos
-// el resto de la página intenta renderizarse.
-include 'includes/header.php';
+// Cargamos la vista (header + contenido + footer)
+include $basePath . '/includes/header.php';
 ?>
 
     <main class="container main">
@@ -117,4 +128,4 @@ include 'includes/header.php';
         </section>
     </main>
 
-<?php include 'includes/footer.php'; ?>
+<?php include $basePath . '/includes/footer.php'; ?>
