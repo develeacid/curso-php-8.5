@@ -85,7 +85,30 @@
 }
 
 /* ============================================
-   Reset y base
+   Reset y Box Model
+   ============================================
+   ¿Qué es el Box Model?
+   Cada elemento HTML es una "caja" con 4 capas (de dentro hacia fuera):
+
+       ┌─────────────── margin ───────────────┐
+       │  ┌──────────── border ────────────┐  │
+       │  │  ┌──────── padding ─────────┐  │  │
+       │  │  │                          │  │  │
+       │  │  │       CONTENIDO          │  │  │
+       │  │  │   (texto, imagen...)     │  │  │
+       │  │  │                          │  │  │
+       │  │  └──────────────────────────┘  │  │
+       │  └────────────────────────────────┘  │
+       └──────────────────────────────────────┘
+
+   - content: el texto o imagen dentro del elemento
+   - padding: espacio INTERNO entre el contenido y el borde
+   - border: el borde visible del elemento
+   - margin: espacio EXTERNO entre este elemento y los demás
+
+   box-sizing: border-box → el padding y border se incluyen DENTRO del width.
+   Sin esto, un div de 100px + 20px padding = 140px (sorpresa!).
+   Con border-box, un div de 100px + 20px padding = 100px (predecible).
    ============================================ */
 *,
 *::before,
@@ -95,25 +118,65 @@
     box-sizing: border-box;
 }
 
+/* ============================================
+   Layout base con Flexbox
+   ============================================
+   Flexbox es un sistema de layout unidimensional (una fila O una columna).
+   Se activa con: display: flex
+
+   Propiedades del CONTENEDOR (padre):
+   - flex-direction: row (→) | column (↓) — dirección del eje principal
+   - justify-content: distribución en el eje principal
+   - align-items: alineación en el eje transversal
+   - gap: espacio entre los hijos
+
+   Propiedades de los HIJOS:
+   - flex: 1 — "crece para ocupar todo el espacio disponible"
+   - flex-shrink: 0 — "no te encoja aunque falte espacio"
+   - align-self: alineación individual de este hijo
+
+   En el body usamos flex-direction: column para que el footer
+   siempre esté abajo, incluso si el contenido es corto:
+
+       ┌──────────────────┐
+       │     header       │  ← tamaño natural
+       ├──────────────────┤
+       │                  │
+       │     main         │  ← flex: 1 (crece para llenar)
+       │                  │
+       ├──────────────────┤
+       │     footer       │  ← tamaño natural
+       └──────────────────┘
+   ============================================ */
 body {
     font-family: var(--font-family);
     font-size: var(--font-size-base);
     background-color: var(--color-bg);
     color: var(--color-text);
     line-height: 1.6;
-    min-height: 100vh;
+    min-height: 100vh;  /* vh = viewport height. 100vh = toda la pantalla */
     display: flex;
-    flex-direction: column;
-    /* font-smoothing mejora la renderización de la tipografía en macOS */
+    flex-direction: column;  /* hijos apilados verticalmente */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
+/* Container responsive con clamp()
+   clamp(MIN, PREFERIDO, MAX) devuelve un valor que:
+   - Nunca baja de MIN
+   - Usa el valor PREFERIDO si cabe
+   - Nunca supera MAX
+
+   clamp(1rem, 5vw, 2rem) → en pantalla pequeña: 1rem, en grande: 2rem
+   Esto reemplaza media queries para el padding del container.
+
+   Para el max-width: 90% en mobile, 800px en desktop, sin media queries.
+*/
 .container {
     width: 100%;
-    max-width: 800px;
-    margin: 0 auto;
-    padding: 0 1rem;
+    max-width: clamp(320px, 90%, 800px);  /* responsive sin media queries */
+    margin: 0 auto;  /* margin auto centra horizontalmente un elemento con width definido */
+    padding: 0 clamp(var(--space-md), 5vw, var(--space-xl));  /* padding responsive */
 }
 
 /* ============================================
@@ -166,28 +229,53 @@ body {
    Main
    ============================================ */
 .main {
-    flex: 1;
-    padding: 2rem 1rem;
+    flex: 1;  /* flex: 1 = flex-grow:1 + flex-shrink:1 + flex-basis:0
+                 Significa: "crece para ocupar todo el espacio sobrante".
+                 Esto empuja el footer al fondo de la página. */
+    padding: var(--space-xl) var(--space-md);
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: var(--space-lg);  /* gap: espacio uniforme entre TODOS los hijos directos.
+                              Antes se usaba margin-bottom en cada hijo — gap es más limpio
+                              porque no deja margen extra en el último elemento. */
 }
 
 /* ============================================
-   Estadisticas
+   Estadísticas — CSS Grid
+   ============================================
+   Grid es un sistema de layout bidimensional (filas Y columnas).
+   Se activa con: display: grid
+
+   Diferencia con Flexbox:
+   - Flexbox: una dimensión (fila O columna). Ideal para componentes.
+   - Grid: dos dimensiones (filas Y columnas). Ideal para layouts de página.
+
+   grid-template-columns define cuántas columnas y su tamaño:
+   - repeat(3, 1fr) = 3 columnas de 1 fracción cada una (reparto equitativo)
+   - 1fr = "1 fracción del espacio disponible"
+   - repeat(3, 1fr) es lo mismo que: 1fr 1fr 1fr
+
+   auto-fit + minmax(): la versión responsive SIN media queries:
+   - auto-fit: crea tantas columnas como quepan
+   - minmax(200px, 1fr): cada columna mide mínimo 200px, máximo 1fr
+   - Si la pantalla es pequeña, las columnas se apilan automáticamente
    ============================================ */
 .stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1rem;
+    /* auto-fit + minmax = grid responsive automático.
+       Columnas de mínimo 150px. Si no caben 3, pasan a 2 o 1. */
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--space-md);
 }
 
 .stats__card {
     background-color: var(--color-surface);
     border-radius: var(--radius);
-    padding: 1.25rem;
+    padding: var(--space-lg);
     text-align: center;
     box-shadow: var(--shadow);
+    /* border-left: 4px → crea un acento visual en el lado izquierdo.
+       Es padding que "no se ve", pero el color del borde sí. */
     border-left: 4px solid var(--color-primary);
 }
 
@@ -204,47 +292,66 @@ body {
     font-size: 1.75rem;
     font-weight: 700;
     color: var(--color-text);
+    line-height: 1.2;  /* line-height sin unidad = multiplicador del font-size.
+                           1.2 = más compacto que el 1.6 del body. */
 }
 
 .stats__label {
-    font-size: 0.85rem;
+    font-size: var(--font-size-xs);
     color: var(--color-text-light);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    text-transform: uppercase;  /* convierte "Total" → "TOTAL" visualmente */
+    letter-spacing: 0.05em;  /* em = relativo al font-size. 0.05em añade un ligero
+                                 espaciado entre letras, común en texto uppercase. */
+    margin-top: var(--space-xs);
 }
 
 /* ============================================
    Formulario de tarea
    ============================================ */
+/* ============================================
+   Formulario — Flexbox en acción
+   ============================================ */
 .task-form {
     background-color: var(--color-surface);
     border-radius: var(--radius-lg);
-    padding: 1.5rem;
+    padding: var(--space-lg);
     box-shadow: var(--shadow);
 }
 
 .task-form__title {
-    font-size: 1.15rem;
-    margin-bottom: 1rem;
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    margin-bottom: var(--space-md);
     color: var(--color-text);
 }
 
 .task-form__form {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: var(--space-md);
 }
 
+/* Cada grupo label+input es un flex column */
 .task-form__group {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: var(--space-xs);
 }
 
 .task-form__label {
-    font-size: 0.875rem;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     color: var(--color-text);
+}
+
+/* Contenedor de botones del formulario.
+   Flexbox con flex-wrap: si no caben en una línea, pasan a la siguiente.
+   gap: espacio entre botones sin necesidad de margin. */
+.task-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    padding-top: var(--space-xs);
 }
 
 .task-form__input,
@@ -356,12 +463,29 @@ body {
 }
 
 /* ============================================
-   Lista de tareas
+   Lista de tareas — Flexbox avanzado
+   ============================================
+   La lista es un flex column (tareas apiladas verticalmente).
+   Cada tarea es un flex row (checkbox | contenido | acciones).
+
+   Layout de cada tarea:
+   ┌─────────────────────────────────────────────┐
+   │  ○  │  Título de la tarea          │ [E][X] │
+   │     │  Descripción breve           │        │
+   │     │  24/03/2026                  │        │
+   └─────────────────────────────────────────────┘
+    ↑           ↑                            ↑
+    flex-shrink:0  flex:1 (crece)      flex-shrink:0
+
+   - El checkbox no se encoge (flex-shrink: 0)
+   - El contenido crece para llenar (flex: 1)
+   - Las acciones no se encogen (flex-shrink: 0)
+   - min-width: 0 en el contenido permite que el texto se trunque
    ============================================ */
 .task-list {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: var(--space-sm);
 }
 
 .task-item {
@@ -477,24 +601,29 @@ body {
 
 /* ============================================
    Responsive
+   ============================================
+   Nota: gracias a clamp() en el container y auto-fit en el grid,
+   muchos componentes ya son responsive sin media queries.
+   Solo usamos @media para cambios de layout más drásticos.
    ============================================ */
 @media (max-width: 600px) {
     .header__title {
-        font-size: 1.5rem;
+        font-size: var(--font-size-lg);
     }
 
-    .stats {
-        grid-template-columns: 1fr;
+    .header__top {
+        flex-direction: column;  /* en mobile: título arriba, user abajo */
+        gap: var(--space-sm);
     }
 
     .task-item {
-        flex-wrap: wrap;
+        flex-wrap: wrap;  /* permite que los hijos pasen a la siguiente línea */
     }
 
     .task-item__actions {
         width: 100%;
         justify-content: flex-end;
-        margin-top: 0.5rem;
+        margin-top: var(--space-sm);
     }
 
     .filters {
