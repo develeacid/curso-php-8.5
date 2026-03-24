@@ -92,17 +92,24 @@
                 <div class="task-item__content">
                     <h3 class="task-item__title"><?= $task['title'] ?></h3>
                     <p class="task-item__description"><?= $task['description'] ?></p>
-                    <span class="task-item__date"><?= $task['created_at'] ?></span>
+                    <div class="task-item__meta">
+                        <span class="task-item__date"><?= $task['created_at'] ?></span>
+                        <!-- Badge con pseudo-elemento ::before (punto de color) -->
+                        <?php if ($task['completed']): ?>
+                        <span class="badge badge--completed">Completada</span>
+                        <?php else: ?>
+                        <span class="badge badge--pending">Pendiente</span>
+                        <?php endif; ?>
+                    </div>
                 </div>
                 <div class="task-item__actions">
-                    <!-- Enlace al formulario de edición, pasando el id por URL -->
-                    <a href="?action=edit&id=<?= $task['id'] ?>" class="btn btn--small btn--edit" title="Editar">Editar</a>
+                    <!-- data-tooltip: el CSS usa attr() para leer este valor -->
+                    <a href="?action=edit&id=<?= $task['id'] ?>" class="btn btn--small btn--edit" data-tooltip="Editar tarea">Editar</a>
 
-                    <!-- Formulario para eliminar (POST, nunca GET) -->
                     <form method="POST" action="?action=delete" style="display:inline;">
                         <?= csrfField() ?>
                         <input type="hidden" name="id" value="<?= $task['id'] ?>">
-                        <button type="submit" class="btn btn--small btn--danger" title="Eliminar"
+                        <button type="submit" class="btn btn--small btn--danger" data-tooltip="Eliminar tarea"
                             onclick="return confirm('¿Eliminar esta tarea?')">
                             Eliminar
                         </button>

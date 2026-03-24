@@ -306,9 +306,6 @@ body {
 }
 
 /* ============================================
-   Formulario de tarea
-   ============================================ */
-/* ============================================
    Formulario — Flexbox en acción
    ============================================ */
 .task-form {
@@ -366,11 +363,19 @@ body {
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
+/* :focus para todos los métodos de interacción (mouse + teclado) */
 .task-form__input:focus,
 .task-form__textarea:focus {
     outline: none;
     border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+/* :focus-visible solo para teclado — añade un outline más visible */
+.task-form__input:focus-visible,
+.task-form__textarea:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
 }
 
 .task-form__textarea {
@@ -379,7 +384,30 @@ body {
 }
 
 /* ============================================
-   Botones
+   Botones — Pseudo-clases y estados
+   ============================================
+   Las pseudo-clases seleccionan un elemento en un ESTADO específico.
+   No necesitas añadir clases con JS — el navegador las aplica automáticamente.
+
+   Estados de un botón (en orden de interacción):
+     1. Normal     → .btn                    (sin interacción)
+     2. :hover     → .btn:hover              (mouse encima)
+     3. :focus     → .btn:focus-visible      (navegando con teclado)
+     4. :active    → .btn:active             (click presionado)
+     5. :disabled  → .btn:disabled           (deshabilitado)
+
+   ¿:focus vs :focus-visible?
+   - :focus se activa con mouse Y teclado (molesto: click deja el borde azul)
+   - :focus-visible SOLO se activa con teclado (Tab, Enter)
+   Esto mejora la accesibilidad sin molestar a usuarios de mouse.
+
+   Especificidad CSS — ¿quién gana cuando hay conflicto?
+   Se calcula como (ID, Clases, Elementos):
+     h1              → (0, 0, 1)  — 1 elemento
+     .btn            → (0, 1, 0)  — 1 clase
+     .btn:hover      → (0, 2, 0)  — 1 clase + 1 pseudo-clase
+     #main .btn      → (1, 1, 0)  — 1 id + 1 clase
+   Mayor especificidad = gana. A igualdad, gana el último declarado.
    ============================================ */
 .btn {
     display: inline-flex;
@@ -388,16 +416,46 @@ body {
     padding: 0.6rem 1.25rem;
     border: none;
     border-radius: var(--radius);
-    font-size: 0.9rem;
+    font-size: var(--font-size-sm);
     font-weight: 600;
     cursor: pointer;
     text-decoration: none;
-    transition: background-color var(--transition-fast), transform 100ms ease-out, box-shadow var(--transition-fast);
+    /* Transición suave entre estados. Listamos cada propiedad que cambia. */
+    transition:
+        background-color var(--transition-fast),
+        transform 100ms ease-out,
+        box-shadow var(--transition-fast),
+        opacity var(--transition-fast);
 }
 
+/* :hover — mouse encima del botón */
+.btn:hover {
+    filter: brightness(0.95);  /* oscurece ligeramente cualquier color de fondo */
+}
+
+/* :focus-visible — navegación por teclado (Tab).
+   Añadimos un anillo visible para que el usuario sepa dónde está.
+   Solo aparece con teclado, no con click de mouse. */
+.btn:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;  /* espacio entre el borde del botón y el outline */
+}
+
+/* :active — botón presionado (mousedown).
+   scale(0.97) lo encoge un poco, dando feedback táctil visual. */
 .btn:active {
     transform: scale(0.97);
 }
+
+/* :disabled — botón deshabilitado.
+   Reducimos opacidad y cambiamos el cursor para indicar que no es interactivo. */
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* --- Variantes de botón --- */
 
 .btn--primary {
     background-color: var(--color-primary);
@@ -406,11 +464,23 @@ body {
 
 .btn--primary:hover {
     background-color: var(--color-primary-dark);
+    filter: none;  /* ya definimos el hover manualmente, no necesitamos brightness */
+}
+
+.btn--secondary {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+}
+
+.btn--secondary:hover {
+    background-color: var(--color-border);
+    filter: none;
 }
 
 .btn--small {
     padding: 0.3rem 0.7rem;
-    font-size: 0.8rem;
+    font-size: var(--font-size-xs);
 }
 
 .btn--edit {
@@ -420,6 +490,7 @@ body {
 
 .btn--edit:hover {
     background-color: #fde68a;
+    filter: none;
 }
 
 .btn--danger {
@@ -429,6 +500,102 @@ body {
 
 .btn--danger:hover {
     background-color: #fecaca;
+    filter: none;
+}
+
+/* ============================================
+   Badges — Pseudo-elementos
+   ============================================
+   Los pseudo-elementos crean "elementos virtuales" que no existen en el HTML.
+   Se definen con ::before y ::after.
+
+   ::before → crea contenido ANTES del contenido real del elemento
+   ::after  → crea contenido DESPUÉS del contenido real del elemento
+
+   Requieren obligatoriamente: content: ''  (aunque sea vacío)
+   Sin content, el pseudo-elemento no se renderiza.
+
+   Ejemplo: .badge::before { content: '●'; } genera un punto antes del texto.
+   ============================================ */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: 0.15rem 0.6rem;
+    border-radius: var(--radius-full);  /* radius-full (9999px) = forma de píldora */
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+/* ::before como indicador de color (punto) */
+.badge::before {
+    content: '';  /* obligatorio — sin esto no aparece el pseudo-elemento */
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-full);
+    /* El color del punto se define en cada variante */
+}
+
+.badge--pending {
+    background-color: var(--color-warning-light);
+    color: #92400e;
+}
+
+.badge--pending::before {
+    background-color: var(--color-warning);
+}
+
+.badge--completed {
+    background-color: var(--color-success-light);
+    color: #065f46;
+}
+
+.badge--completed::before {
+    background-color: var(--color-success);
+}
+
+/* ============================================
+   Tooltips — ::after + attr()
+   ============================================
+   Tooltips CSS puros usando pseudo-elementos.
+
+   attr() lee el valor de un atributo HTML del elemento:
+     <button data-tooltip="Editar tarea">Editar</button>
+     content: attr(data-tooltip);  →  muestra "Editar tarea"
+
+   Ventaja: el texto del tooltip está en el HTML (accesible, fácil de cambiar).
+   ============================================ */
+[data-tooltip] {
+    position: relative;  /* Necesario para que ::after se posicione relativo a este elemento */
+}
+
+[data-tooltip]::after {
+    content: attr(data-tooltip);  /* Lee el atributo data-tooltip del HTML */
+    position: absolute;  /* Se posiciona relativo al padre con position: relative */
+    bottom: calc(100% + 6px);  /* Arriba del elemento + 6px de espacio */
+    left: 50%;
+    transform: translateX(-50%);  /* Centrar horizontalmente */
+
+    /* Estilo visual */
+    background-color: var(--color-text);
+    color: #fff;
+    padding: 0.3rem 0.6rem;
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    white-space: nowrap;  /* No partir el texto en varias líneas */
+
+    /* Oculto por defecto */
+    opacity: 0;
+    pointer-events: none;  /* No interfiere con clicks mientras está oculto */
+    transition: opacity var(--transition-fast);
+}
+
+/* Mostrar al hacer hover */
+[data-tooltip]:hover::after {
+    opacity: 1;
 }
 
 /* ============================================
@@ -574,8 +741,15 @@ body {
     margin-bottom: 0.35rem;
 }
 
+.task-item__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+}
+
 .task-item__date {
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     color: var(--color-text-light);
     opacity: 0.7;
 }
