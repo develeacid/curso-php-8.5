@@ -1465,3 +1465,100 @@ body {
 .animate-scale-in {
     animation: scaleIn var(--transition-slow) ease-out both;
 }
+
+/* ============================================
+   Pull-to-Refresh — Indicador visual
+   ============================================
+   Este indicador se crea dinámicamente con JavaScript.
+   Se inserta al inicio del <body> y se controla con touch events.
+   El JS manipula height y opacity directamente para dar feedback. */
+
+.pull-indicator {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-sm);
+    height: 0;
+    overflow: hidden;
+    background-color: var(--color-primary-light);
+    color: var(--color-primary-dark);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    opacity: 0;
+    transition: height var(--transition-base), opacity var(--transition-base);
+}
+
+.pull-indicator__arrow {
+    font-size: 1.2rem;
+    transition: transform var(--transition-base);
+}
+
+/* Spin: animación de rotación continua para el indicador de carga */
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+/* ============================================
+   ResizeObserver — Modo compacto
+   ============================================
+   Cuando el contenedor de tareas es menor a 400px,
+   JS añade .task-list--compact. Aquí definimos qué cambia:
+   ocultamos las descripciones y reducimos el tamaño para
+   que el contenido quepa en espacios reducidos.
+
+   Esto es más preciso que una media query porque responde
+   al tamaño del CONTENEDOR, no del viewport. Un panel lateral
+   podría tener 350px de ancho en una pantalla de 1920px — las
+   media queries no detectan eso, pero ResizeObserver sí. */
+
+.task-list--compact .task-item__description {
+    display: none;
+}
+
+.task-list--compact .task-item__title {
+    font-size: var(--font-size-sm);
+}
+
+.task-list--compact .task-item {
+    padding: var(--space-sm) var(--space-md);
+}
+
+.task-list--compact .badge {
+    display: none;
+}
+
+/* ============================================
+   Touch feedback — estilos para swipe
+   ============================================
+   Indicamos al usuario que las tareas son "swipeables" en móvil.
+   user-select: none evita que al arrastrar se seleccione texto.
+   touch-action: pan-y permite scroll vertical pero no horizontal
+   (el swipe horizontal lo manejamos nosotros con JS). */
+@media (pointer: coarse) {
+    .task-item {
+        user-select: none;
+        touch-action: pan-y;
+    }
+}
+
+/* Hint visual: en mobile, mostrar un indicador sutil de que
+   se puede hacer swipe (gradiente en el borde derecho) */
+@media (pointer: coarse) and (max-width: 479px) {
+    .task-item::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background: linear-gradient(to right, transparent, var(--color-danger-light));
+        border-radius: 0 var(--radius) var(--radius) 0;
+        opacity: 0.5;
+    }
+
+    .task-item {
+        position: relative;
+        overflow: hidden;
+    }
+}

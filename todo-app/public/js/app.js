@@ -509,4 +509,395 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+    // ================================================================
+    // JS Responsive — matchMedia()
+    // ================================================================
+
+    /**
+     * window.matchMedia(): ejecuta media queries desde JavaScript.
+     *
+     * ¿Por qué no usar solo CSS media queries?
+     * A veces necesitas CAMBIAR COMPORTAMIENTO, no solo estilos:
+     *   - Desactivar animaciones en móvil (rendimiento)
+     *   - Cambiar la cantidad de elementos visibles
+     *   - Activar/desactivar funcionalidades según el dispositivo
+     *
+     * matchMedia() retorna un MediaQueryList con:
+     *   .matches   → boolean: ¿la query coincide ahora mismo?
+     *   .addEventListener('change', fn) → se ejecuta cuando cambia
+     *
+     * Esto es como @media en CSS, pero desde JS:
+     *   CSS:  @media (min-width: 768px) { .stats { grid-cols: 3 } }
+     *   JS:   matchMedia('(min-width: 768px)').matches → true/false
+     *
+     * Importante: matchMedia escucha CAMBIOS en tiempo real.
+     * Si el usuario redimensiona el navegador o rota el móvil,
+     * el callback se ejecuta automáticamente.
+     */
+
+    // Definimos los mismos breakpoints que en CSS
+    var breakpoints = {
+        sm: window.matchMedia('(min-width: 480px)'),
+        md: window.matchMedia('(min-width: 768px)'),
+        lg: window.matchMedia('(min-width: 1024px)')
+    };
+
+    /**
+     * isMobile(): función helper que retorna true si estamos en móvil.
+     * Usamos esto para activar/desactivar funcionalidades según el viewport.
+     */
+    function isMobile() {
+        return !breakpoints.sm.matches;
+    }
+
+    /**
+     * Ejemplo práctico: ajustar la duración de las animaciones según el dispositivo.
+     * En móvil, las animaciones más cortas dan mejor sensación de rendimiento.
+     */
+    function updateAnimationSpeed() {
+        var duration = isMobile() ? '150ms' : '300ms';
+        document.documentElement.style.setProperty('--transition-slow', duration);
+    }
+
+    // Ejecutar al cargar
+    updateAnimationSpeed();
+
+    // Re-ejecutar cuando cambia el breakpoint
+    breakpoints.sm.addEventListener('change', updateAnimationSpeed);
+
+    /**
+     * Log visual para desarrollo: muestra el breakpoint actual.
+     * En producción eliminaríamos esto, pero es útil para aprender.
+     */
+    function logBreakpoint() {
+        var current = 'xs (< 480px)';
+        if (breakpoints.lg.matches) current = 'lg (≥ 1024px)';
+        else if (breakpoints.md.matches) current = 'md (≥ 768px)';
+        else if (breakpoints.sm.matches) current = 'sm (≥ 480px)';
+        console.log('[Responsive] Breakpoint actual:', current);
+    }
+
+    logBreakpoint();
+    breakpoints.sm.addEventListener('change', logBreakpoint);
+    breakpoints.md.addEventListener('change', logBreakpoint);
+    breakpoints.lg.addEventListener('change', logBreakpoint);
+
+    // ================================================================
+    // Touch Events — Swipe para eliminar tareas
+    // ================================================================
+
+    /**
+     * Touch Events: eventos específicos para pantallas táctiles.
+     *
+     * Los eventos de mouse (click, mousedown, mousemove) NO se disparan
+     * al tocar una pantalla táctil (aunque el navegador los simula después).
+     * Los touch events son más precisos y permiten gestos como swipe, pinch, etc.
+     *
+     * Eventos principales:
+     *   touchstart  → el dedo toca la pantalla (equivale a mousedown)
+     *   touchmove   → el dedo se mueve sin levantar (equivale a mousemove)
+     *   touchend    → el dedo se levanta (equivale a mouseup)
+     *   touchcancel → el sistema cancela el toque (ej: llamada entrante)
+     *
+     * Cada evento tiene una propiedad .touches que es una lista de dedos:
+     *   event.touches[0].clientX → posición X del primer dedo
+     *   event.touches[0].clientY → posición Y del primer dedo
+     *
+     * Diferencia clave con mouse events:
+     *   - Mouse: un solo puntero (event.clientX)
+     *   - Touch: múltiples dedos (event.touches[0].clientX, touches[1]...)
+     *
+     * ¿Qué es un Swipe?
+     * Un gesto donde el usuario toca, mueve horizontalmente, y levanta.
+     * Para detectarlo medimos:
+     *   1. Posición X al tocar (touchstart)
+     *   2. Posición X al levantar (touchend)
+     *   3. Si la diferencia es > umbral → es un swipe
+     *   4. Dirección: negativo = izquierda, positivo = derecha
+     */
+
+    // Umbral mínimo en píxeles para considerar un movimiento como "swipe"
+    var SWIPE_THRESHOLD = 80;
+
+    /**
+     * Solo activamos swipe en móvil.
+     * En desktop, los usuarios tienen botones visibles — no necesitan gestos.
+     *
+     * También verificamos 'ontouchstart' in window para saber si el
+     * dispositivo soporta touch. Un desktop con pantalla grande
+     * no necesita swipe aunque tenga pantalla táctil.
+     */
+    if (taskList) {
+        /**
+         * Variables para rastrear el gesto.
+         * Las definimos fuera de los handlers porque touchstart
+         * las escribe y touchend las lee.
+         */
+        var touchStartX = 0;
+        var touchStartY = 0;
+        var swipingTask = null;
+
+        taskList.addEventListener('touchstart', function (e) {
+            // Solo procesamos si hay exactamente un dedo
+            if (e.touches.length !== 1) return;
+
+            /**
+             * closest(): busca el ancestro más cercano que coincida.
+             * Desde el punto donde el usuario tocó, subimos hasta
+             * encontrar el .task-item que lo contiene.
+             */
+            var taskItem = e.target.closest('.task-item');
+            if (!taskItem) return;
+
+            // Guardamos la posición inicial del dedo
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+            swipingTask = taskItem;
+        }, { passive: true });
+
+        /**
+         * touchmove: el dedo se mueve.
+         * Aquí damos feedback visual moviendo la tarea con el dedo.
+         *
+         * { passive: false } permite llamar a e.preventDefault().
+         * Por defecto, touchmove es "passive" (no se puede cancelar)
+         * por rendimiento. Necesitamos preventDefault para evitar
+         * que el scroll de la página se active mientras hacemos swipe.
+         */
+        taskList.addEventListener('touchmove', function (e) {
+            if (!swipingTask || e.touches.length !== 1) return;
+
+            var deltaX = e.touches[0].clientX - touchStartX;
+            var deltaY = e.touches[0].clientY - touchStartY;
+
+            /**
+             * Si el movimiento vertical es mayor que el horizontal,
+             * el usuario está haciendo scroll, no swipe.
+             * Math.abs() convierte negativo a positivo (valor absoluto).
+             */
+            if (Math.abs(deltaY) > Math.abs(deltaX)) {
+                swipingTask.style.transform = '';
+                swipingTask.style.opacity = '';
+                return;
+            }
+
+            // Solo permitimos swipe hacia la izquierda (deltaX negativo)
+            if (deltaX >= 0) {
+                swipingTask.style.transform = '';
+                swipingTask.style.opacity = '';
+                return;
+            }
+
+            // Prevenir scroll mientras hacemos swipe horizontal
+            e.preventDefault();
+
+            /**
+             * Feedback visual: movemos la tarea con el dedo.
+             * La opacidad disminuye proporcionalmente al desplazamiento.
+             *
+             * Math.max(0.3, ...) asegura que nunca sea menos de 0.3
+             * (siempre se ve algo, para que el usuario sepa qué está haciendo).
+             */
+            swipingTask.style.transform = 'translateX(' + deltaX + 'px)';
+            swipingTask.style.opacity = Math.max(0.3, 1 - Math.abs(deltaX) / 300);
+            swipingTask.style.transition = 'none';  // Desactivar transición durante el arrastre
+        }, { passive: false });
+
+        taskList.addEventListener('touchend', function (e) {
+            if (!swipingTask) return;
+
+            /**
+             * changedTouches: los dedos que se levantaron en este evento.
+             * En touchend, .touches está vacío (el dedo ya no toca la pantalla).
+             * changedTouches[0] es el dedo que se acaba de levantar.
+             */
+            var deltaX = e.changedTouches[0].clientX - touchStartX;
+
+            // Si el swipe supera el umbral hacia la izquierda → eliminar
+            if (deltaX < -SWIPE_THRESHOLD) {
+                // Animar salida
+                swipingTask.style.transition = 'transform 250ms ease-out, opacity 250ms ease-out';
+                swipingTask.style.transform = 'translateX(-100%)';
+                swipingTask.style.opacity = '0';
+
+                // Encontrar y enviar el formulario de delete
+                var deleteForm = swipingTask.querySelector('form[action*="delete"]');
+                var taskRef = swipingTask;
+
+                taskRef.addEventListener('transitionend', function () {
+                    if (deleteForm) {
+                        deleteForm.submit();
+                    }
+                }, { once: true });
+            } else {
+                // No pasó el umbral: volver a la posición original con animación
+                swipingTask.style.transition = 'transform 200ms ease-out, opacity 200ms ease-out';
+                swipingTask.style.transform = '';
+                swipingTask.style.opacity = '';
+            }
+
+            // Limpiar referencia
+            swipingTask = null;
+        }, { passive: true });
+    }
+
+    // ================================================================
+    // Pull-to-Refresh visual
+    // ================================================================
+
+    /**
+     * Pull-to-Refresh: un gesto común en apps móviles.
+     * El usuario arrastra hacia abajo desde el tope de la página
+     * y al soltar, la página se recarga.
+     *
+     * Implementamos solo la parte VISUAL (indicador + recarga).
+     * Los navegadores modernos ya tienen pull-to-refresh nativo,
+     * pero este ejemplo enseña cómo construirlo manualmente.
+     *
+     * Lógica:
+     *   1. Detectar touchstart cuando scroll está en 0 (tope de la página)
+     *   2. En touchmove, si arrastra hacia abajo, mostrar indicador
+     *   3. En touchend, si superó el umbral, recargar
+     *
+     * window.scrollY (o pageYOffset): posición de scroll vertical.
+     *   scrollY === 0 → estamos en el tope de la página.
+     */
+
+    var pullIndicator = document.createElement('div');
+    pullIndicator.className = 'pull-indicator';
+    pullIndicator.innerHTML = '<span class="pull-indicator__arrow">↓</span><span class="pull-indicator__text">Suelta para actualizar</span>';
+    document.body.insertBefore(pullIndicator, document.body.firstChild);
+
+    var pullStartY = 0;
+    var isPulling = false;
+    var PULL_THRESHOLD = 80;
+
+    document.addEventListener('touchstart', function (e) {
+        // Solo activar si estamos en el tope de la página
+        if (window.scrollY === 0 && e.touches.length === 1) {
+            pullStartY = e.touches[0].clientY;
+            isPulling = true;
+        }
+    }, { passive: true });
+
+    document.addEventListener('touchmove', function (e) {
+        if (!isPulling) return;
+
+        var deltaY = e.touches[0].clientY - pullStartY;
+
+        // Solo pull-to-refresh si arrastramos hacia ABAJO (deltaY positivo)
+        if (deltaY < 0) {
+            isPulling = false;
+            return;
+        }
+
+        // Limitar el desplazamiento máximo del indicador
+        var progress = Math.min(deltaY / PULL_THRESHOLD, 1);
+        var indicatorHeight = Math.min(deltaY * 0.4, 60);
+
+        pullIndicator.style.height = indicatorHeight + 'px';
+        pullIndicator.style.opacity = progress;
+
+        // Rotar la flecha cuando se supera el umbral
+        var arrow = pullIndicator.querySelector('.pull-indicator__arrow');
+        if (arrow) {
+            arrow.style.transform = progress >= 1 ? 'rotate(180deg)' : '';
+        }
+
+        // Cambiar texto cuando está listo para actualizar
+        var text = pullIndicator.querySelector('.pull-indicator__text');
+        if (text) {
+            text.textContent = progress >= 1 ? 'Suelta para actualizar' : 'Arrastra para actualizar';
+        }
+    }, { passive: true });
+
+    document.addEventListener('touchend', function () {
+        if (!isPulling) {
+            // Resetear el indicador si no estamos en pull
+            pullIndicator.style.height = '0';
+            pullIndicator.style.opacity = '0';
+            return;
+        }
+
+        var indicatorHeight = parseInt(pullIndicator.style.height, 10) || 0;
+
+        if (indicatorHeight >= 50) {
+            // Superó el umbral: recargar la página
+            pullIndicator.querySelector('.pull-indicator__text').textContent = 'Actualizando...';
+            pullIndicator.querySelector('.pull-indicator__arrow').style.animation = 'spin 0.6s linear infinite';
+
+            /**
+             * location.reload(): recarga la página actual.
+             * Es el equivalente a presionar F5.
+             * El setTimeout da tiempo para que el usuario vea el indicador.
+             */
+            setTimeout(function () {
+                location.reload();
+            }, 500);
+        } else {
+            // No superó el umbral: resetear
+            pullIndicator.style.height = '0';
+            pullIndicator.style.opacity = '0';
+        }
+
+        isPulling = false;
+    }, { passive: true });
+
+    // ================================================================
+    // ResizeObserver — Observar cambios de tamaño
+    // ================================================================
+
+    /**
+     * ResizeObserver: API moderna para observar cambios de tamaño de elementos.
+     *
+     * ¿Por qué no usar window.onresize?
+     *   - window.onresize solo detecta cambios en la VENTANA del navegador
+     *   - ResizeObserver detecta cambios en CUALQUIER elemento individual
+     *   - Un elemento puede cambiar de tamaño sin que la ventana cambie:
+     *     ej: abrir un sidebar, expandir un panel, etc.
+     *
+     * Sintaxis:
+     *   var observer = new ResizeObserver(function(entries) {
+     *       entries.forEach(function(entry) {
+     *           entry.contentRect.width  → nuevo ancho
+     *           entry.contentRect.height → nuevo alto
+     *           entry.target             → el elemento observado
+     *       });
+     *   });
+     *   observer.observe(elemento);  → empezar a observar
+     *   observer.unobserve(elemento); → dejar de observar
+     *   observer.disconnect();        → desconectar todo
+     *
+     * contentRect: es un DOMRectReadOnly con las dimensiones del CONTENIDO
+     * (sin padding ni border, como si usaras clientWidth/clientHeight).
+     *
+     * Caso de uso aquí: si la lista de tareas es muy estrecha,
+     * ocultamos las descripciones para que las tareas no se vean apretadas.
+     * Esto funciona incluso si el cambio de tamaño no es por la ventana.
+     */
+
+    if (taskList && typeof ResizeObserver !== 'undefined') {
+        var taskListObserver = new ResizeObserver(function (entries) {
+            entries.forEach(function (entry) {
+                /**
+                 * entry.contentRect.width: el ancho actual del contenido
+                 * del elemento observado (sin padding ni border).
+                 *
+                 * Si el contenedor es < 400px, añadimos una clase 'compact'
+                 * que oculta descripciones y reduce el tamaño del texto.
+                 */
+                var width = entry.contentRect.width;
+
+                if (width < 400) {
+                    entry.target.classList.add('task-list--compact');
+                } else {
+                    entry.target.classList.remove('task-list--compact');
+                }
+            });
+        });
+
+        // Empezar a observar la lista de tareas
+        taskListObserver.observe(taskList);
+    }
+
 });
