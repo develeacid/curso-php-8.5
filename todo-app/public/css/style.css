@@ -296,25 +296,23 @@ body {
     text-align: center;
 }
 
+/* Mobile-first: título más pequeño en móvil.
+   Se agranda en tablet+ (ver @media min-width: 768px). */
 .header__title {
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-lg);
     font-weight: 800;
     margin-bottom: var(--space-xs);
     letter-spacing: -0.02em;
 }
 
+/* Mobile-first: en móvil se apila vertical (ver sección Responsive).
+   En tablet+ se vuelve horizontal con justify-content: space-between. */
 .header__top {
     display: flex;
-    justify-content: space-between;
     align-items: center;
 }
 
-.header__user {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    font-size: 0.9rem;
-}
+/* Los estilos de .header__user están en la sección Menú hamburguesa */
 
 .header__user .btn {
     background-color: rgba(255, 255, 255, 0.2);
@@ -330,6 +328,134 @@ body {
     font-size: var(--font-size-base);
     opacity: 0.8;
     font-weight: 400;
+}
+
+/* ============================================
+   Menú hamburguesa — Checkbox Hack (CSS puro)
+   ============================================
+   ¿Cómo hacer un menú mobile sin JavaScript?
+   Con el "checkbox hack": un patrón CSS que usa un <input checkbox>
+   oculto + un <label> como botón visual.
+
+   Estructura HTML:
+     <input type="checkbox" id="menuToggle" class="nav-toggle">  ← oculto
+     <label for="menuToggle" class="nav-toggle__btn">☰</label>   ← botón visible
+     <nav class="nav-menu">...</nav>                              ← menú
+
+   ¿Cómo funciona?
+   1. El checkbox está oculto (display: none)
+   2. El label con for="menuToggle" ACTIVA el checkbox al hacer click
+   3. Usamos el selector :checked + .hermano para mostrar/ocultar el menú
+   4. El selector ~ (general sibling) selecciona hermanos que vienen DESPUÉS
+
+   Selectores clave:
+     .nav-toggle:checked ~ .nav-menu  → "cuando el checkbox está checked,
+                                          selecciona el .nav-menu hermano"
+
+   El símbolo ~ es el "general sibling combinator":
+     A ~ B = "selecciona B que es hermano de A y viene después en el HTML"
+
+   ¿Por qué checkbox y no :target o :focus?
+   - :target requiere cambiar la URL (añade #id, molesto para navegación)
+   - :focus se pierde al hacer click en otro lugar
+   - checkbox mantiene el estado on/off sin efectos secundarios
+   ============================================ */
+
+/* Ocultamos el checkbox real — solo el label será visible */
+.nav-toggle {
+    display: none;
+}
+
+/* Botón hamburguesa: visible solo en mobile.
+   Se oculta en tablet+ (ver @media min-width: 768px). */
+.nav-toggle__btn {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    border-radius: var(--radius);
+    transition: background-color var(--transition-fast);
+    /* position: relative para los pseudo-elementos de las líneas */
+    position: relative;
+}
+
+.nav-toggle__btn:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+/* Las 3 líneas del icono hamburguesa con pseudo-elementos.
+   Usamos el span central + ::before y ::after para las líneas superior e inferior.
+   Así solo necesitamos UN elemento HTML para 3 líneas visuales. */
+.nav-toggle__icon {
+    display: block;
+    width: 20px;
+    height: 2px;
+    background-color: #fff;
+    border-radius: 2px;
+    transition: transform var(--transition-base), opacity var(--transition-base);
+    position: relative;
+}
+
+.nav-toggle__icon::before,
+.nav-toggle__icon::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background-color: #fff;
+    border-radius: 2px;
+    transition: transform var(--transition-base);
+}
+
+.nav-toggle__icon::before {
+    top: -6px;  /* 6px arriba de la línea central */
+}
+
+.nav-toggle__icon::after {
+    top: 6px;   /* 6px abajo de la línea central */
+}
+
+/* Animación: ☰ → ✕ cuando el menú está abierto.
+   La línea central desaparece, la superior rota 45°, la inferior rota -45°. */
+.nav-toggle:checked ~ .header__top .nav-toggle__icon {
+    background-color: transparent;  /* la línea central desaparece */
+}
+
+.nav-toggle:checked ~ .header__top .nav-toggle__icon::before {
+    transform: translateY(6px) rotate(45deg);   /* baja 6px y rota */
+}
+
+.nav-toggle:checked ~ .header__top .nav-toggle__icon::after {
+    transform: translateY(-6px) rotate(-45deg); /* sube 6px y rota */
+}
+
+/* Menú de usuario: oculto en mobile, se muestra al activar checkbox.
+   max-height + overflow: la técnica para animar altura con CSS.
+   No se puede hacer transition de height: auto, pero sí de max-height.
+   Usamos un valor grande (300px) que seguro es mayor que el contenido real. */
+.header__user {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+    /* Mobile: oculto con max-height */
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height var(--transition-slow),
+                opacity var(--transition-base),
+                margin var(--transition-base);
+}
+
+/* Cuando el checkbox está checked, mostramos el menú */
+.nav-toggle:checked ~ .header__top .header__user {
+    max-height: 300px;  /* valor mayor que el contenido real */
+    opacity: 1;
+    margin-top: var(--space-md);
 }
 
 /* ============================================
@@ -902,34 +1028,249 @@ body {
 }
 
 /* ============================================
-   Responsive
+   Responsive — Media Queries & Mobile-First
    ============================================
-   Nota: gracias a clamp() en el container y auto-fit en el grid,
-   muchos componentes ya son responsive sin media queries.
-   Solo usamos @media para cambios de layout más drásticos.
+   ¿Qué es Mobile-First?
+   Es una estrategia de diseño donde los estilos BASE son para la pantalla
+   más pequeña (móvil). Luego, con media queries, AÑADIMOS estilos para
+   pantallas más grandes. Es lo opuesto a Desktop-First.
+
+   Desktop-First (❌ antiguo):
+     .elemento { width: 800px; }           ← base = escritorio
+     @media (max-width: 768px) { ... }     ← "si la pantalla es MENOR que..."
+
+   Mobile-First (✅ moderno):
+     .elemento { width: 100%; }            ← base = móvil
+     @media (min-width: 768px) { ... }     ← "si la pantalla es MAYOR que..."
+
+   ¿Por qué Mobile-First?
+   1. Rendimiento: los móviles cargan SOLO los estilos base (menos CSS que procesar)
+   2. Prioridad: hay más usuarios móviles que de escritorio (~60% del tráfico web)
+   3. Diseño progresivo: es más fácil AÑADIR complejidad que QUITARLA
+   4. Contenido: te obliga a pensar primero en lo esencial
+
+   Nuestros Breakpoints:
+   ┌──────────────┬──────────────┬──────────────────────────────────────┐
+   │  Nombre      │  min-width   │  Dispositivos típicos                │
+   ├──────────────┼──────────────┼──────────────────────────────────────┤
+   │  (base)      │  —           │  Móviles pequeños (< 480px)          │
+   │  sm          │  480px       │  Móviles grandes / landscape         │
+   │  md          │  768px       │  Tablets                             │
+   │  lg          │  1024px      │  Laptops / Desktop                   │
+   └──────────────┴──────────────┴──────────────────────────────────────┘
+
+   Los breakpoints no son reglas fijas — son los puntos donde TU diseño
+   necesita cambiar. Si algo se ve mal a 600px, pon un breakpoint ahí.
+
+   Orden de las media queries:
+   En Mobile-First, las media queries van de MENOR a MAYOR.
+   Cada una HEREDA los estilos anteriores y solo modifica lo necesario.
+   Esto funciona porque CSS aplica la última regla que coincide (cascada):
+
+     .titulo { font-size: 1rem; }              ← siempre se aplica
+     @media (min-width: 480px)  { ... 1.2rem }  ← se aplica desde 480px
+     @media (min-width: 768px)  { ... 1.5rem }  ← se aplica desde 768px
+     @media (min-width: 1024px) { ... 1.8rem }  ← se aplica desde 1024px
+
+   En un móvil de 375px: solo se aplica la base (1rem).
+   En una tablet de 800px: se aplican base + sm + md (1.5rem gana).
    ============================================ */
-@media (max-width: 600px) {
-    .header__title {
-        font-size: var(--font-size-lg);
+
+/* ---- Base: Móvil (< 480px) ----
+   Estos son los estilos por defecto que ya tenemos arriba.
+   Aquí solo ajustamos lo que necesita ser explícitamente mobile.
+
+   En mobile-first, el CSS "normal" (sin media query) ES el mobile.
+   Los estilos de .header__top, .task-item, etc. que ya definimos
+   arriba son la base móvil. Aquí refinamos detalles: */
+
+/* Header: en móvil, apilamos título y usuario verticalmente */
+.header__top {
+    flex-direction: column;
+    gap: var(--space-sm);
+    text-align: center;
+}
+
+/* Filtros: permiten wrap en móvil para no desbordar */
+.filters {
+    flex-wrap: wrap;
+}
+
+/* Tareas: los botones van debajo del contenido en móvil */
+.task-item {
+    flex-wrap: wrap;
+}
+
+.task-item__actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-top: var(--space-sm);
+    padding-top: var(--space-sm);
+    border-top: 1px solid var(--color-border);
+}
+
+/* Toolbar: en móvil, el botón "Nueva tarea" ocupa todo el ancho */
+.toolbar__actions {
+    flex-direction: column;
+}
+
+.toolbar__actions .btn--primary {
+    width: 100%;
+    text-align: center;
+}
+
+/* Sort bar: se puede hacer scroll horizontal si no cabe */
+.sort-bar {
+    flex-wrap: wrap;
+}
+
+/* ---- sm: Móviles grandes (≥ 480px) ----
+   A partir de aquí, hay más espacio horizontal.
+   Los filtros y el botón "Nueva tarea" caben en una línea.
+
+   min-width: la media query se ACTIVA cuando el viewport
+   es IGUAL o MAYOR que el valor indicado.
+   Todo lo que no redefinamos aquí se hereda de la base. */
+@media (min-width: 480px) {
+    /* Toolbar: filtros y botón en una fila */
+    .toolbar__actions {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
     }
 
-    .header__top {
-        flex-direction: column;  /* en mobile: título arriba, user abajo */
-        gap: var(--space-sm);
+    .toolbar__actions .btn--primary {
+        width: auto;
     }
 
+    /* Acciones de tarea: ya no necesitan línea completa */
     .task-item {
-        flex-wrap: wrap;  /* permite que los hijos pasen a la siguiente línea */
+        flex-wrap: nowrap;
     }
 
     .task-item__actions {
-        width: 100%;
-        justify-content: flex-end;
-        margin-top: var(--space-sm);
+        width: auto;
+        margin-top: 0;
+        padding-top: 0;
+        border-top: none;
+    }
+}
+
+/* ---- md: Tablets (≥ 768px) ----
+   El header puede ser horizontal (título a la izquierda, user a la derecha).
+   Las cards de stats se muestran en fila.
+
+   En este breakpoint, el layout pasa de "apilado" a "lado a lado".
+   Es el cambio más significativo en la mayoría de diseños. */
+@media (min-width: 768px) {
+    /* Header: título y usuario en fila horizontal */
+    .header__top {
+        flex-direction: row;
+        justify-content: space-between;
+        text-align: left;
     }
 
-    .filters {
-        flex-wrap: wrap;
+    /* Hamburguesa: se oculta en tablet+ (ya hay espacio para el menú) */
+    .nav-toggle__btn {
+        display: none;
+    }
+
+    /* Menú de usuario: siempre visible en tablet+ */
+    .header__user {
+        max-height: none;
+        overflow: visible;
+        opacity: 1;
+        margin-top: 0;
+    }
+
+    /* Stats: forzamos 3 columnas (en móvil, auto-fit las apila) */
+    .stats {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    /* Título más grande en tablets */
+    .header__title {
+        font-size: var(--font-size-xl);
+    }
+
+    /* Main: más padding horizontal */
+    .main {
+        padding: var(--space-xl) var(--space-lg);
+    }
+
+    /* Formulario de tarea: campos más espaciosos */
+    .task-form {
+        padding: var(--space-xl);
+    }
+}
+
+/* ---- lg: Desktop (≥ 1024px) ----
+   En pantallas grandes, refinamos el espaciado y damos
+   más aire al contenido. No hay cambios drásticos de layout
+   porque el diseño de tablet ya funciona bien.
+
+   Principio: no añadas breakpoints que no necesitas.
+   Si el diseño de md se ve bien en lg, no toques nada. */
+@media (min-width: 1024px) {
+    /* Más espacio vertical en el header */
+    .header {
+        padding: var(--space-2xl) 0;
+    }
+
+    /* Tareas: un poco más de padding para respirar */
+    .task-item {
+        padding: var(--space-lg) var(--space-xl);
+    }
+
+    /* Stats cards: más padding interno */
+    .stats__card {
+        padding: var(--space-xl);
+    }
+}
+
+/* ============================================
+   Consultas de preferencias del usuario
+   ============================================
+   Además del tamaño de pantalla, las media queries pueden detectar
+   PREFERENCIAS del sistema operativo del usuario.
+
+   prefers-reduced-motion: el usuario ha activado "Reducir movimiento"
+   en su SO (Configuración > Accesibilidad). Esto es importante para:
+   - Personas con vestibular disorders (mareos por movimiento)
+   - Usuarios que simplemente prefieren menos distracción
+
+   Es una cuestión de ACCESIBILIDAD, no de estética.
+   Cuando está activa, deshabilitamos todas las animaciones.
+   ============================================ */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ============================================
+   Orientación — landscape vs portrait
+   ============================================
+   orientation: detecta si el dispositivo está en horizontal o vertical.
+   Útil para móviles rotados: en landscape, la altura es muy limitada,
+   así que reducimos el padding vertical del header.
+
+   landscape = ancho > alto (móvil rotado, monitor normal)
+   portrait  = alto > ancho (móvil vertical, tablet vertical)
+   ============================================ */
+@media (max-height: 500px) and (orientation: landscape) {
+    .header {
+        padding: var(--space-md) 0;
+    }
+
+    .main {
+        padding: var(--space-md);
+        gap: var(--space-md);
     }
 }
 

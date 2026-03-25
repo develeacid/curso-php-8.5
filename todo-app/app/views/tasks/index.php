@@ -18,8 +18,22 @@
 <body>
     <header class="header">
         <div class="container">
+            <!--
+                Menú hamburguesa — Checkbox Hack
+                El <input checkbox> está FUERA de .header__top pero dentro del mismo padre.
+                Esto es necesario para que el selector ~ (general sibling) funcione:
+                  .nav-toggle:checked ~ .header__top .header__user
+
+                El selector ~ solo funciona entre HERMANOS (mismo padre).
+                Por eso el checkbox y .header__top deben ser hijos directos del mismo div.
+            -->
+            <input type="checkbox" id="menuToggle" class="nav-toggle">
             <div class="header__top">
                 <h1 class="header__title"><?= $appName ?></h1>
+                <!-- Label como botón hamburguesa: for="menuToggle" activa el checkbox oculto -->
+                <label for="menuToggle" class="nav-toggle__btn" aria-label="Abrir menú">
+                    <span class="nav-toggle__icon"></span>
+                </label>
                 <div class="header__user">
                     <button id="themeToggle" class="theme-toggle" aria-label="Cambiar tema">
                         <span class="theme-toggle__icon">☀️</span>
