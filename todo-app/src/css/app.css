@@ -1,0 +1,196 @@
+/* ============================================
+   Tailwind CSS v4 — Archivo de entrada
+   ============================================
+   Este es el archivo FUENTE. Tailwind lo procesa y genera el CSS final
+   en public/css/tailwind.css. Nunca editas el archivo de salida.
+
+   Flujo del build:
+     src/css/app.css  →  Tailwind CLI  →  public/css/tailwind.css
+     (tú editas esto)    (procesa)        (el navegador carga esto)
+
+   ¿Por qué un paso de build?
+   1. Tailwind genera MILES de clases utility (flex, p-4, text-red-500...)
+   2. Pero solo incluye en el output las que TÚ usas en tu HTML
+   3. El CLI escanea tus archivos .php/.html, detecta qué clases usas,
+      y genera un CSS optimizado con SOLO esas clases
+   4. Resultado: un CSS final muy pequeño (~10-30KB vs ~3MB si incluyera todo)
+
+   Comandos:
+     npm run css:build  →  genera el CSS una vez (para producción)
+     npm run css:watch  →  regenera automáticamente al guardar (para desarrollo)
+     npm run dev        →  alias de css:watch
+
+   Tailwind v4 vs v3:
+   En v3, la configuración iba en tailwind.config.js (JavaScript).
+   En v4, la configuración va AQUÍ MISMO en CSS con @theme.
+   Esto es más intuitivo: configuras CSS con CSS, no con JS.
+   ============================================ */
+
+/* @import "tailwindcss" carga el framework completo:
+   - Reset (Preflight): normaliza estilos entre navegadores
+   - Utilities: todas las clases como flex, p-4, text-lg, etc.
+   - Variants: hover:, focus:, dark:, sm:, md:, etc.
+
+   En Tailwind v3 se usaban tres directivas separadas:
+     @tailwind base;
+     @tailwind components;
+     @tailwind utilities;
+
+   En v4, un solo @import lo incluye todo. */
+@import "tailwindcss";
+
+/* ============================================
+   @theme — Design Tokens personalizados
+   ============================================
+   @theme define los valores de diseño de TU proyecto.
+   Es el equivalente al bloque theme.extend en tailwind.config.js de v3.
+
+   Lo que defines aquí se convierte en clases utility automáticamente:
+     --color-primary: #6366f1  →  bg-primary, text-primary, border-primary
+     --font-size-xl: 1.875rem  →  text-xl
+
+   Usamos los mismos tokens que nuestro BRANDING.md para mantener
+   consistencia entre el CSS manual (style.css) y Tailwind.
+   ============================================ */
+@theme {
+    /* -- Colores del branding --
+       En Tailwind v4, los colores se definen como --color-nombre.
+       Automáticamente genera: bg-primary, text-primary, border-primary,
+       ring-primary, etc. para cada color definido. */
+    --color-primary: #6366f1;
+    --color-primary-dark: #4f46e5;
+    --color-primary-light: #e0e7ff;
+
+    --color-success: #10b981;
+    --color-success-light: #d1fae5;
+    --color-warning: #f59e0b;
+    --color-warning-light: #fef3c7;
+    --color-danger: #ef4444;
+    --color-danger-light: #fee2e2;
+
+    --color-bg: #f8fafc;
+    --color-surface: #ffffff;
+    --color-text: #0f172a;
+    --color-text-light: #64748b;
+    --color-border: #e2e8f0;
+
+    /* -- Tipografía --
+       --font-family-* genera la clase font-sans, font-mono, etc.
+       --font-size-* genera las clases text-xs, text-sm, text-base, etc. */
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+
+    /* -- Bordes redondeados --
+       --radius-* genera rounded-sm, rounded, rounded-lg, etc. */
+    --radius-sm: 6px;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --radius-full: 9999px;
+
+    /* -- Sombras --
+       --shadow-* genera shadow-sm, shadow, shadow-md, shadow-lg. */
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07), 0 2px 4px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1), 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+/*
+  @source — Indicar qué archivos escanear
+
+  Tailwind necesita saber dónde buscar las clases que usas.
+  Por defecto escanea archivos en el directorio del proyecto,
+  pero como nuestra estructura tiene las vistas en app/views/,
+  le indicamos explícitamente qué carpetas escanear.
+
+  El patrón glob usa ** para cualquier subdirectorio (recursivo)
+  y *.php para cualquier archivo PHP.
+*/
+@source "../../app/views/**/*.php";
+@source "../../public/**/*.php";
+
+/* ============================================
+   Estilos base personalizados
+   ============================================
+   @layer base permite añadir estilos al "reset" de Tailwind.
+   Se aplican a TODOS los elementos, como un CSS global.
+
+   En Tailwind v4, las capas (layers) son:
+     1. base     → reset, tipografía base, estilos globales
+     2. components → clases reutilizables (@apply)
+     3. utilities  → clases utility (las que más usas)
+
+   La cascada va: base < components < utilities
+   Así, una utility siempre gana sobre un componente. */
+@layer base {
+    body {
+        font-family: var(--font-sans);
+        background-color: var(--color-bg);
+        color: var(--color-text);
+    }
+}
+
+/* ============================================
+   Componentes con @apply
+   ============================================
+   @apply permite crear clases CSS usando utilities de Tailwind.
+   Es como copiar-pegar las utilities dentro de una clase.
+
+   ¿Cuándo usar @apply?
+   - Cuando un patrón se repite 3+ veces en tu HTML
+   - Para mantener el HTML legible (evitar 20 clases en un elemento)
+
+   ¿Cuándo NO usar @apply?
+   - Para todo. Si usas @apply en todas partes, pierdes la ventaja
+     de utility-first. Úsalo con moderación.
+
+   Ejemplo sin @apply (en el HTML):
+     <button class="inline-flex items-center px-5 py-2.5 rounded font-semibold
+                     text-sm transition-all bg-primary text-white hover:bg-primary-dark">
+
+   Ejemplo con @apply (en el CSS):
+     .btn-primary { @apply inline-flex items-center px-5 py-2.5 ... }
+     <button class="btn-primary">
+
+   La regla: si un componente tiene más de ~8 utilities y se repite,
+   extráelo con @apply. Si no, déjalo inline.
+   ============================================ */
+@layer components {
+    /* Botón base — extraído porque se usa en muchos lugares */
+    .tw-btn {
+        @apply inline-flex items-center justify-center rounded font-semibold
+               text-sm cursor-pointer transition-all;
+        padding: 0.6rem 1.25rem;
+    }
+
+    .tw-btn-primary {
+        @apply inline-flex items-center justify-center rounded font-semibold
+               text-sm cursor-pointer transition-all bg-primary text-white;
+        padding: 0.6rem 1.25rem;
+    }
+
+    .tw-btn-primary:hover {
+        @apply bg-primary-dark;
+    }
+
+    /* Card base — patrón repetido en stats, formulario, tareas */
+    .tw-card {
+        @apply bg-surface rounded-lg shadow;
+        padding: 1.5rem;
+    }
+}
+
+/* ============================================
+   Migración gradual
+   ============================================
+   IMPORTANTE: No estamos reemplazando style.css de golpe.
+   Ambos archivos coexisten:
+     - public/css/style.css    → CSS manual (actual, funcional)
+     - public/css/tailwind.css → Tailwind (nuevo, iremos migrando)
+
+   En el próximo commit, migraremos componente por componente.
+   Por ahora, Tailwind está listo para usar en cualquier vista
+   simplemente añadiendo el <link> a tailwind.css.
+
+   El alumno puede comparar el "antes" (style.css) con el "después"
+   (Tailwind) para entender las ventajas de utility-first CSS.
+   ============================================ */

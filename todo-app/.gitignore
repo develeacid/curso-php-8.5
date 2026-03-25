@@ -1,0 +1,13 @@
+# Dependencias de Node.js
+# npm install crea esta carpeta con TODAS las dependencias descargadas.
+# Nunca se sube a git porque:
+#   1. Puede pesar cientos de MB
+#   2. Se regenera con 'npm install' (lee package.json y descarga todo)
+#   3. Contiene binarios específicos del SO (no son portables)
+node_modules/
+
+# CSS generado por Tailwind
+# Este archivo se genera con 'npm run css:build'.
+# No lo subimos porque se puede regenerar a partir del source (src/css/app.css).
+# En producción, el build genera este archivo automáticamente.
+public/css/tailwind.css

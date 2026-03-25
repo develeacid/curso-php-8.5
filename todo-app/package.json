@@ -1,0 +1,17 @@
+{
+  "name": "todo-app",
+  "version": "1.0.0",
+  "description": "Todo App — Curso PHP 8.5. Aplicación de tareas con PHP puro, MySQL y Tailwind CSS.",
+  "scripts": {
+    "css:build": "npx @tailwindcss/cli -i src/css/app.css -o public/css/tailwind.css --minify",
+    "css:watch": "npx @tailwindcss/cli -i src/css/app.css -o public/css/tailwind.css --watch",
+    "dev": "npm run css:watch"
+  },
+  "keywords": ["php", "todo", "tailwindcss", "curso"],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.2.2",
+    "tailwindcss": "^4.2.2"
+  }
+}
