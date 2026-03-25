@@ -1,19 +1,22 @@
 <?php
 /**
- * Vista: formulario para crear una nueva tarea.
+ * Vista: formulario para crear nueva tarea — Migrada a Tailwind CSS v4.
  *
- * Conceptos del formulario HTML:
- *   - method="POST": envía los datos en el cuerpo de la petición (no en la URL)
- *   - action="?action=create": la URL a la que se envían los datos
- *   - name="title": el nombre del campo. PHP lo recibe como $_POST['title']
- *   - required: el navegador no deja enviar si el campo está vacío (validación HTML)
+ * Variables disponibles: $errors, $title, $description, $appName, $currentYear
  *
- * Flujo:
- *   1. El usuario llena el formulario y hace clic en "Crear tarea"
- *   2. El navegador hace POST a /?action=create
- *   3. El controlador lee $_POST['title'] y $_POST['description']
- *   4. Llama a $taskModel->create() para insertar en la BD
- *   5. Redirige al listado con header('Location: /')
+ * Comparación de formularios CSS manual vs Tailwind:
+ *
+ *   ANTES (CSS manual — cada clase necesita definición en style.css):
+ *     <form class="task-form__form">
+ *       <div class="task-form__group">
+ *         <label class="task-form__label">
+ *         <input class="task-form__input">
+ *
+ *   DESPUÉS (Tailwind — las utilities se describen solas):
+ *     <form class="flex flex-col gap-4">
+ *       <div class="flex flex-col gap-1">
+ *         <label class="text-sm font-semibold">
+ *         <input class="px-3 py-2.5 border border-border rounded ...">
  */
 ?>
 <!DOCTYPE html>
@@ -22,83 +25,64 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $appName ?> - Nueva Tarea</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/tailwind.css">
 </head>
-<body>
-    <header class="header">
-        <div class="container">
-            <h1 class="header__title"><?= $appName ?></h1>
-            <p class="header__subtitle">Nueva tarea</p>
+<body class="font-sans bg-bg text-text min-h-screen flex flex-col leading-relaxed antialiased">
+    <header class="bg-linear-to-br from-primary to-primary-dark text-white py-6 md:py-8 text-center">
+        <div class="w-full max-w-4xl mx-auto px-4 md:px-8">
+            <h1 class="text-xl md:text-3xl font-extrabold tracking-tight"><?= $appName ?></h1>
+            <p class="text-base opacity-80 mt-1">Nueva tarea</p>
         </div>
     </header>
 
-    <main class="container main">
-        <section class="task-form">
-            <h2 class="task-form__title">Crear nueva tarea</h2>
+    <main class="w-full max-w-4xl mx-auto px-4 md:px-8 flex-1 py-6 md:py-8 flex flex-col gap-6">
+        <section class="tw-card">
+            <h2 class="text-lg font-bold mb-4 text-text">Crear nueva tarea</h2>
 
-            <!--
-                method="POST": los datos viajan en el cuerpo de la petición HTTP.
-                A diferencia de GET, no se ven en la URL y no tienen límite de tamaño.
-
-                action="?action=create": al enviar, el navegador hace POST a esta URL.
-                El front controller lee action=create y llama a taskCreate(),
-                que esta vez detecta REQUEST_METHOD === POST y procesa los datos.
-            -->
-            <?php
-                // Mostramos los errores de validación (si los hay).
-                // $errors es un array que el controlador preparó.
-                // Si la validación falló, contiene mensajes como "El título es obligatorio."
-            ?>
             <?php if (!empty($errors)): ?>
-            <div class="alert alert--error">
-                <ul>
+            <div class="bg-red-50 border border-red-200 text-red-800 rounded-lg p-4 mb-4">
+                <ul class="m-0 pl-5">
                     <?php foreach ($errors as $error): ?>
-                    <li><?= $error ?></li>
+                    <li class="mb-1"><?= $error ?></li>
                     <?php endforeach; ?>
                 </ul>
             </div>
             <?php endif; ?>
 
-            <form method="POST" action="?action=create" class="task-form__form">
+            <form method="POST" action="?action=create" class="flex flex-col gap-4">
                 <?= csrfField() ?>
-                <div class="task-form__group">
-                    <label for="title" class="task-form__label">Título</label>
-                    <!--
-                        name="title": define la clave en $_POST['title'].
-                        value="<?= $title ?>": si hubo errores, rellenamos con lo que
-                        el usuario ya escribió para que no pierda su trabajo.
-                        $title ya viene sanitizado desde el controlador.
-                    -->
+                <div class="flex flex-col gap-1">
+                    <label for="title" class="text-sm font-semibold text-text">Título</label>
                     <input
                         type="text"
                         id="title"
                         name="title"
-                        class="task-form__input"
+                        class="px-3 py-2.5 border border-border rounded bg-surface text-text text-base font-sans focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
                         placeholder="Escribe el título de la tarea..."
                         value="<?= $title ?>"
                         required
                     >
                 </div>
-                <div class="task-form__group">
-                    <label for="description" class="task-form__label">Descripción</label>
+                <div class="flex flex-col gap-1">
+                    <label for="description" class="text-sm font-semibold text-text">Descripción</label>
                     <textarea
                         id="description"
                         name="description"
-                        class="task-form__textarea"
+                        class="px-3 py-2.5 border border-border rounded bg-surface text-text text-base font-sans resize-y min-h-15 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
                         placeholder="Descripción opcional..."
                         rows="3"
                     ><?= $description ?></textarea>
                 </div>
-                <div class="task-form__actions">
-                    <button type="submit" class="btn btn--primary">Crear tarea</button>
-                    <a href="/" class="btn">Cancelar</a>
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <button type="submit" class="tw-btn-primary">Crear tarea</button>
+                    <a href="/" class="inline-flex items-center justify-center rounded font-semibold text-sm cursor-pointer transition-all px-5 py-2.5 bg-bg text-text border border-border hover:bg-border no-underline">Cancelar</a>
                 </div>
             </form>
         </section>
     </main>
 
-    <footer class="footer">
-        <div class="container">
+    <footer class="bg-surface border-t border-border py-5 text-center text-sm text-text-light">
+        <div class="w-full max-w-4xl mx-auto px-4">
             <p>&copy; <?= $currentYear ?> Todo App — Curso PHP 8.5</p>
         </div>
     </footer>

@@ -180,17 +180,120 @@
 }
 
 /* ============================================
-   Migración gradual
+   Clases para JavaScript
    ============================================
-   IMPORTANTE: No estamos reemplazando style.css de golpe.
-   Ambos archivos coexisten:
-     - public/css/style.css    → CSS manual (actual, funcional)
-     - public/css/tailwind.css → Tailwind (nuevo, iremos migrando)
+   Algunas clases son toggled por JavaScript (classList.add/remove).
+   No podemos usar solo utilities inline porque JS necesita nombres
+   estables para añadir/quitar. Las definimos aquí con @apply.
 
-   En el próximo commit, migraremos componente por componente.
-   Por ahora, Tailwind está listo para usar en cualquier vista
-   simplemente añadiendo el <link> a tailwind.css.
-
-   El alumno puede comparar el "antes" (style.css) con el "después"
-   (Tailwind) para entender las ventajas de utility-first CSS.
+   Estas clases son el "puente" entre Tailwind y JS:
+   el HTML usa utilities de Tailwind, pero JS manipula estas clases.
    ============================================ */
+
+/* Filtro activo — JS hace classList.add('filters__btn--active') */
+.filters__btn--active {
+    @apply bg-primary text-white border-primary;
+}
+
+/* Ordenamiento activo — JS añade sort--active, sort--asc, sort--desc */
+.sort-bar__btn.sort--active {
+    @apply text-primary font-semibold;
+}
+
+.sort-bar__btn.sort--asc::after {
+    content: ' ↑';
+}
+
+.sort-bar__btn.sort--desc::after {
+    content: ' ↓';
+}
+
+/* Checkbox checked — estilo del checkmark cuando la tarea está completada */
+.task-item__checkbox:checked + .task-item__checkmark {
+    @apply bg-success border-success;
+}
+
+.task-item__checkbox:checked + .task-item__checkmark::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 6px;
+    width: 5px;
+    height: 10px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.task-item__checkmark {
+    position: relative;
+}
+
+/* Animación de salida al eliminar tarea (JS añade esta clase) */
+.animate-slide-out {
+    animation: slideOutRight 250ms ease-in forwards;
+    pointer-events: none;
+}
+
+@keyframes slideOutRight {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(30px);
+    }
+}
+
+/* Pull-to-refresh indicator (creado por JS) */
+.pull-indicator {
+    @apply flex justify-center items-center gap-2 text-sm font-semibold overflow-hidden;
+    height: 0;
+    opacity: 0;
+    background-color: var(--color-primary-light);
+    color: var(--color-primary-dark);
+    transition: height 200ms ease, opacity 200ms ease;
+}
+
+.pull-indicator__arrow {
+    font-size: 1.2rem;
+    transition: transform 200ms ease;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+/* ResizeObserver: modo compacto para listas estrechas */
+.task-list--compact .task-item__description {
+    @apply hidden;
+}
+
+.task-list--compact .task-item__title {
+    @apply text-sm;
+}
+
+.task-list--compact .task-item {
+    @apply px-3 py-2;
+}
+
+/* Dark mode toggle icon */
+.theme-toggle__icon {
+    display: inline-block;
+    font-size: 1.1rem;
+    transition: transform 300ms ease-in-out;
+}
+
+/* Accesibilidad: reducir movimiento */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
