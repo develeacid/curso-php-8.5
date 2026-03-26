@@ -2,50 +2,44 @@
 /**
  * Layout: App — para usuarios autenticados.
  *
- * Commit 30 — Sidebar colapsable
+ * Commit 32 — Layout mobile tipo Notion
  *
- * ¿Qué cambia en el layout?
+ * ¿Qué cambia respecto al commit 30-31?
  *
- * ANTES (commits 27-29): layout de una columna
- *   ┌──────────────────────────┐
- *   │        HEADER            │
- *   ├──────────────────────────┤
- *   │                          │
- *   │        CONTENIDO         │
- *   │                          │
- *   ├──────────────────────────┤
- *   │        FOOTER            │
- *   └──────────────────────────┘
+ * DESKTOP (md+): sidebar fija full-height + contenido con scroll
+ *   ┌──────────────────────────────────┐
+ *   │            HEADER                │
+ *   ├─────────┬────────────────────────┤
+ *   │         │                        │
+ *   │ SIDEBAR │     CONTENIDO          │  ← sidebar 100% alto, contenido scrollea
+ *   │ (fija)  │     (scroll)           │
+ *   │         │                        │
+ *   ├─────────┴────────────────────────┤
+ *   │            FOOTER                │
+ *   └──────────────────────────────────┘
  *
- * DESPUÉS (commit 30): layout de dos columnas con sidebar
- *   ┌────────────────────────────────┐
- *   │           HEADER               │
- *   ├────────┬───────────────────────┤
- *   │        │                       │
- *   │ SIDEBAR│     CONTENIDO         │
- *   │        │                       │
- *   ├────────┴───────────────────────┤
- *   │           FOOTER               │
- *   └────────────────────────────────┘
+ * MOBILE (<md): sin sidebar visible, overlay + bottom nav
+ *   ┌────────────────────┐
+ *   │      HEADER        │  ← hamburguesa abre sidebar overlay
+ *   ├────────────────────┤
+ *   │                    │
+ *   │    CONTENIDO       │
+ *   │                    │         ┌─────────┐
+ *   │                    │         │   FAB   │  ← boton flotante
+ *   ├────────────────────┤         └─────────┘
+ *   │  HOME │ + │ ✓ │ 👤 │  ← bottom nav
+ *   └────────────────────┘
  *
- * La sidebar:
- *   - Expandida: muestra iconos + texto (~240px)
- *   - Colapsada: muestra solo iconos (~64px)
- *   - La transicion es suave (CSS transition en width)
- *   - El contenido principal se ajusta automaticamente (flex)
- *   - En mobile se oculta (se vera en commit 32 como overlay)
- *
- * Patron de layout:
- *   Usamos Flexbox (no Grid) porque:
- *   - Solo hay 2 columnas (sidebar + contenido)
- *   - La sidebar cambia de ancho dinamicamente
- *   - Flexbox maneja esto mejor: el contenido toma el espacio restante
+ * Conceptos nuevos:
+ *   - Overlay sidebar: position fixed + translateX para deslizar
+ *   - Bottom navigation: patron Material Design para mobile
+ *   - FAB (Floating Action Button): boton circular flotante
+ *   - Dos paradigmas: sidebar en desktop, bottom nav en mobile
  *
  * Variables esperadas:
  *   $pageTitle, $viewPath, $appName, $appSubtitle, $currentYear
  */
 
-// Determinar la accion actual para resaltar el item activo en la sidebar
 $currentAction = $_GET['action'] ?? 'index';
 ?>
 <!DOCTYPE html>
@@ -56,19 +50,7 @@ $currentAction = $_GET['action'] ?? 'index';
     <title><?= $pageTitle ?? $appName ?></title>
     <link rel="stylesheet" href="css/tailwind.css">
     <script defer src="js/alpine.min.js"></script>
-    <!--
-        x-cloak: Alpine añade este atributo a elementos que no deben
-        verse hasta que Alpine se inicialice. Sin esto, el usuario ve
-        un "flash" del estado inicial antes de que Alpine lo procese.
-
-        Necesitamos esta regla CSS porque Alpine no la incluye por defecto.
-    -->
     <style>[x-cloak] { display: none !important; }</style>
-    <!--
-        Script bloqueante (sin defer) que se ejecuta ANTES de renderizar.
-        Aplica el tema y el ancho de sidebar inmediatamente, evitando
-        el "flash" donde se ve el estado incorrecto por un instante.
-    -->
     <script>
         if (localStorage.getItem('theme') === 'dark' ||
             (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
@@ -82,16 +64,10 @@ $currentAction = $_GET['action'] ?? 'index';
         [data-sidebar="collapsed"] .sidebar-collapsible { width: 4rem !important; }
     </style>
 </head>
-<!--
-    x-data en el body: estado global del layout.
-    - sidebarOpen: controla si la sidebar esta expandida o colapsada
-    - Guardamos la preferencia en localStorage (como el dark mode)
-
-    x-init: al cargar, aplicamos dark mode y leemos preferencia de sidebar
--->
-<body class="font-sans bg-bg text-text min-h-screen flex flex-col leading-relaxed antialiased"
+<body class="font-sans bg-bg text-text h-screen flex flex-col overflow-hidden leading-relaxed antialiased"
       x-data="{
           sidebarOpen: localStorage.getItem('sidebarOpen') !== 'false',
+          mobileMenu: false,
           dark: localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches),
           toggleSidebar() {
               this.sidebarOpen = !this.sidebarOpen;
@@ -114,27 +90,22 @@ $currentAction = $_GET['action'] ?? 'index';
       }"
       x-init="if (dark) document.documentElement.setAttribute('data-theme', 'dark')">
 
-    <!--
-        Header: ahora mas compacto para dejar espacio a la sidebar.
-        Incluye el boton hamburguesa para colapsar/expandir.
-    -->
-    <header class="bg-linear-to-br from-primary to-primary-dark text-white py-3 md:py-4">
+    <!-- Header -->
+    <header class="bg-linear-to-br from-primary to-primary-dark text-white py-3 md:py-4 shrink-0">
         <div class="w-full mx-auto px-4 md:px-8">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <!--
-                        Boton hamburguesa: colapsa/expande la sidebar.
+                        Boton hamburguesa:
+                        - En MOBILE: abre el overlay sidebar (mobileMenu)
+                        - En DESKTOP: colapsa/expande la sidebar (sidebarOpen)
 
-                        ¿Por que un boton hamburguesa?
-                        Es el patron universal para "toggle de navegacion".
-                        Tres lineas horizontales (☰) → todo el mundo lo reconoce.
-
-                        hidden md:flex: solo visible en desktop.
-                        En mobile la sidebar se oculta completamente (commit 32).
+                        Usamos un solo boton con comportamiento diferente:
+                        @click verifica el ancho de pantalla con window.innerWidth.
                     -->
-                    <button @click="toggleSidebar()"
-                            class="hidden md:flex items-center justify-center w-8 h-8 rounded hover:bg-white/15 transition-colors text-white bg-transparent border-none cursor-pointer"
-                            aria-label="Toggle sidebar">
+                    <button @click="window.innerWidth < 768 ? mobileMenu = !mobileMenu : toggleSidebar()"
+                            class="flex items-center justify-center w-8 h-8 rounded hover:bg-white/15 transition-colors text-white bg-transparent border-none cursor-pointer"
+                            aria-label="Toggle menu">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
                         </svg>
@@ -143,12 +114,12 @@ $currentAction = $_GET['action'] ?? 'index';
                 </div>
                 <div class="flex items-center gap-3 text-sm">
                     <button @click="toggleDark()"
-                            class="flex items-center gap-2 text-sm bg-transparent border-none text-white cursor-pointer px-2 py-1 rounded hover:bg-white/15 transition-colors"
+                            class="flex items-center text-sm bg-transparent border-none text-white cursor-pointer px-2 py-1 rounded hover:bg-white/15 transition-colors"
                             aria-label="Cambiar tema">
                         <span x-text="dark ? '&#127769;' : '&#9728;&#65039;'">&#9728;&#65039;</span>
                     </button>
                     <span class="hidden sm:inline">Hola, <?= $_SESSION['user_name'] ?? 'Usuario' ?></span>
-                    <a href="?action=logout" class="bg-white/20 border border-white/40 text-white text-xs font-semibold px-3 py-1.5 rounded hover:bg-white/30 transition-colors no-underline">Salir</a>
+                    <a href="?action=logout" class="hidden sm:inline-flex bg-white/20 border border-white/40 text-white text-xs font-semibold px-3 py-1.5 rounded hover:bg-white/30 transition-colors no-underline">Salir</a>
                 </div>
             </div>
         </div>
@@ -186,57 +157,136 @@ $currentAction = $_GET['action'] ?? 'index';
     <?php endif; ?>
 
     <!--
-        Layout de dos columnas: sidebar + contenido.
-
-        flex-1: toma todo el espacio vertical restante (empuja el footer abajo).
-        flex: los hijos (sidebar + main) se colocan en fila.
-
-        En mobile (< md): la sidebar se oculta con hidden md:flex.
-        El contenido ocupa el 100%.
+        Contenedor principal: sidebar + contenido.
+        flex-1 min-h-0: toma el espacio restante, permite que los hijos tengan scroll.
+        min-h-0 es CLAVE con flexbox: sin el, flex-1 no restringe la altura
+        y los hijos con overflow no funcionan correctamente.
     -->
-    <div class="flex-1 flex">
+    <div class="flex-1 flex overflow-hidden">
 
         <!--
-            Sidebar colapsable.
+            ============================================
+            SIDEBAR OVERLAY — Solo mobile (<md)
+            ============================================
+            En mobile, la sidebar es un overlay que:
+            1. Desliza desde la izquierda (translateX)
+            2. Tiene un backdrop oscuro detras
+            3. Se cierra con click en backdrop, Escape, o swipe
 
-            ¿Como funciona la transicion de ancho?
-            - transition-all duration-300: CSS transiciona TODAS las propiedades en 300ms
-            - El ancho cambia entre w-60 (240px) y w-16 (64px)
-            - El texto tiene overflow-hidden + whitespace-nowrap para que no salte de linea
-            - opacity-100/opacity-0 hace fade in/out del texto
+            ¿Por que overlay en mobile y sidebar fija en desktop?
+            - En mobile no hay espacio para una sidebar permanente
+            - El usuario quiere ver el CONTENIDO, no la navegacion
+            - El overlay aparece solo cuando se necesita y desaparece
 
-            ¿Por que no usamos x-show para la sidebar?
-            Porque queremos que se COLAPSE (se haga mas estrecha), no que DESAPAREZCA.
-            x-show agrega display:none — la sidebar se va completamente.
-            Con :class cambiamos el ancho y el contenido se adapta.
-
-            Anatomia de un item de navegacion:
-            ┌──────────────────────────┐
-            │  [icono]  Texto del item │  ← expandida
-            └──────────────────────────┘
-            ┌────────┐
-            │ [icono] │  ← colapsada (texto oculto)
-            └────────┘
+            Patron: translateX(-100%) → translateX(0)
+              -100% mueve el elemento completamente fuera de la pantalla (izquierda)
+              0 lo pone en su posicion natural
+              La transicion CSS anima el movimiento suavemente
         -->
-        <aside class="sidebar-collapsible hidden md:flex flex-col bg-surface border-r border-border transition-all duration-300 shrink-0 h-full sticky top-0 max-h-[calc(100vh-3.5rem)]"
-               :class="sidebarOpen ? 'w-60' : 'w-16'"
+        <!-- Backdrop mobile -->
+        <div x-show="mobileMenu"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             @click="mobileMenu = false"
+             class="md:hidden fixed inset-0 bg-black/50 z-40"
+             style="display: none;">
+        </div>
 
-            <!-- Navegacion principal -->
+        <!-- Sidebar mobile (overlay) -->
+        <aside x-show="mobileMenu"
+               x-transition:enter="transition ease-out duration-300"
+               x-transition:enter-start="-translate-x-full"
+               x-transition:enter-end="translate-x-0"
+               x-transition:leave="transition ease-in duration-200"
+               x-transition:leave-start="translate-x-0"
+               x-transition:leave-end="-translate-x-full"
+               @keydown.escape.window="mobileMenu = false"
+               class="md:hidden fixed top-0 left-0 bottom-0 w-72 bg-surface z-50 flex flex-col shadow-lg"
+               style="display: none;">
+
+            <!-- Header del menu mobile -->
+            <div class="flex items-center justify-between p-4 border-b border-border">
+                <span class="text-lg font-extrabold text-primary"><?= $appName ?></span>
+                <button @click="mobileMenu = false"
+                        class="text-text-light hover:text-text transition-colors bg-transparent border-none cursor-pointer p-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Navegacion mobile -->
+            <nav class="flex-1 py-4 flex flex-col gap-1 px-3 overflow-y-auto">
+                <a href="?action=index" @click="mobileMenu = false"
+                   class="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors no-underline
+                          <?= $currentAction === 'index' ? 'bg-primary-light text-primary' : 'text-text-light hover:bg-bg hover:text-text' ?>">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/>
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="?action=create" @click="mobileMenu = false"
+                   class="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors no-underline
+                          <?= $currentAction === 'create' ? 'bg-primary-light text-primary' : 'text-text-light hover:bg-bg hover:text-text' ?>">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                    </svg>
+                    Nueva tarea
+                </a>
+                <div class="border-t border-border my-2"></div>
+                <a href="?action=index&filter=pending" @click="mobileMenu = false"
+                   class="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors no-underline text-text-light hover:bg-bg hover:text-text">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 text-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                    </svg>
+                    Pendientes
+                </a>
+                <a href="?action=index&filter=completed" @click="mobileMenu = false"
+                   class="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors no-underline text-text-light hover:bg-bg hover:text-text">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                    </svg>
+                    Completadas
+                </a>
+                <div class="border-t border-border my-2"></div>
+                <button @click="toggleDark(); mobileMenu = false"
+                        class="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors text-text-light hover:bg-bg hover:text-text w-full bg-transparent border-none cursor-pointer text-left">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/>
+                    </svg>
+                    <span x-text="dark ? 'Tema claro' : 'Tema oscuro'">Tema oscuro</span>
+                </button>
+            </nav>
+
+            <!-- Pie del menu mobile -->
+            <div class="border-t border-border p-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">
+                        <?= strtoupper(substr($_SESSION['user_name'] ?? 'U', 0, 1)) ?>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-text"><?= $_SESSION['user_name'] ?? 'Usuario' ?></p>
+                        <a href="?action=logout" class="text-xs text-danger hover:text-red-700 transition-colors no-underline">Cerrar sesion</a>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!--
+            ============================================
+            SIDEBAR DESKTOP — Solo desktop (md+)
+            ============================================
+            Sidebar fija que ocupa todo el alto disponible.
+            Se colapsa a solo iconos con el boton hamburguesa.
+        -->
+        <aside class="sidebar-collapsible hidden md:flex flex-col bg-surface border-r border-border transition-all duration-300 shrink-0"
+               :class="sidebarOpen ? 'w-60' : 'w-16'">
+
             <nav class="flex-1 py-4 flex flex-col gap-1 px-2 overflow-y-auto">
-                <!--
-                    Cada item de navegacion:
-                    - flex items-center gap-3: icono + texto en linea
-                    - El texto se oculta con overflow-hidden cuando colapsada
-                    - :class condicional resalta el item activo con bg-primary-light
-
-                    Los iconos son SVG inline (Heroicons).
-                    Podriamos usar una libreria de iconos, pero SVG inline:
-                    - No necesita dependencias externas
-                    - Se puede estilizar con CSS (currentColor)
-                    - Es mas rapido (no hay peticion HTTP adicional)
-                -->
-
-                <!-- Dashboard / Inicio -->
                 <a href="?action=index"
                    class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors no-underline
                           <?= $currentAction === 'index' ? 'bg-primary-light text-primary' : 'text-text-light hover:bg-bg hover:text-text' ?>"
@@ -246,12 +296,8 @@ $currentAction = $_GET['action'] ?? 'index';
                         <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/>
                     </svg>
                     <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
-                          :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">
-                        Dashboard
-                    </span>
+                          :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">Dashboard</span>
                 </a>
-
-                <!-- Nueva tarea -->
                 <a href="?action=create"
                    class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors no-underline
                           <?= $currentAction === 'create' ? 'bg-primary-light text-primary' : 'text-text-light hover:bg-bg hover:text-text' ?>"
@@ -261,15 +307,9 @@ $currentAction = $_GET['action'] ?? 'index';
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
                     </svg>
                     <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
-                          :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">
-                        Nueva tarea
-                    </span>
+                          :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">Nueva tarea</span>
                 </a>
-
-                <!-- Separador -->
                 <div class="border-t border-border my-2"></div>
-
-                <!-- Filtros rapidos (enlaces que van al dashboard con filtro) -->
                 <a href="?action=index&filter=pending"
                    class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors no-underline text-text-light hover:bg-bg hover:text-text"
                    :class="!sidebarOpen && 'justify-center'"
@@ -278,11 +318,8 @@ $currentAction = $_GET['action'] ?? 'index';
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
                     </svg>
                     <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
-                          :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">
-                        Pendientes
-                    </span>
+                          :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">Pendientes</span>
                 </a>
-
                 <a href="?action=index&filter=completed"
                    class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors no-underline text-text-light hover:bg-bg hover:text-text"
                    :class="!sidebarOpen && 'justify-center'"
@@ -291,38 +328,11 @@ $currentAction = $_GET['action'] ?? 'index';
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
                     </svg>
                     <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
-                          :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">
-                        Completadas
-                    </span>
+                          :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">Completadas</span>
                 </a>
             </nav>
 
-            <!--
-                Pie de sidebar: avatar con dropdown.
-
-                Commit 31 — Dropdowns y modales
-
-                ¿Qué es un dropdown?
-                Un menu que aparece al hacer click en un elemento "trigger".
-                Se posiciona debajo (o arriba) del trigger usando CSS:
-                  - El contenedor tiene position: relative
-                  - El menu tiene position: absolute
-                  - Asi el menu se posiciona RELATIVO al contenedor
-
-                ¿Como cerrarlo al hacer click fuera?
-                Alpine tiene @click.outside: se ejecuta cuando el click
-                ocurre FUERA del elemento. Es el patron "click outside".
-
-                ANTES (JS vanilla):
-                  document.addEventListener('click', function(e) {
-                      if (!dropdown.contains(e.target)) {
-                          dropdown.style.display = 'none';
-                      }
-                  });
-
-                DESPUÉS (Alpine):
-                  @click.outside="open = false"
-            -->
+            <!-- Avatar con dropdown (desktop) -->
             <div class="border-t border-border p-3">
                 <div x-data="{ open: false }" class="relative">
                     <button @click="open = !open"
@@ -337,19 +347,6 @@ $currentAction = $_GET['action'] ?? 'index';
                             <p class="text-xs text-text-light">Ver opciones</p>
                         </div>
                     </button>
-
-                    <!--
-                        Dropdown menu.
-                        - bottom-full mb-2: aparece ARRIBA del trigger (porque esta abajo)
-                        - left-0: alineado a la izquierda
-                        - @click.outside: cierra al hacer click fuera
-                        - z-50: encima de todo lo demas
-
-                        Posicionamiento:
-                          position: relative (contenedor padre)
-                          └── position: absolute (dropdown)
-                              bottom: 100% → justo arriba del padre
-                    -->
                     <div x-show="open"
                          @click.outside="open = false"
                          x-transition:enter="transition ease-out duration-150"
@@ -364,13 +361,6 @@ $currentAction = $_GET['action'] ?? 'index';
                             <p class="text-sm font-semibold text-text"><?= $_SESSION['user_name'] ?? 'Usuario' ?></p>
                             <p class="text-xs text-text-light">Cuenta personal</p>
                         </div>
-                        <a href="?action=index" @click="open = false"
-                           class="flex items-center gap-2 px-3 py-2 text-sm text-text-light hover:bg-bg hover:text-text transition-colors no-underline">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/>
-                            </svg>
-                            Dashboard
-                        </a>
                         <button @click="toggleDark(); open = false"
                                 class="flex items-center gap-2 px-3 py-2 text-sm text-text-light hover:bg-bg hover:text-text transition-colors w-full bg-transparent border-none cursor-pointer text-left">
                             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -391,20 +381,91 @@ $currentAction = $_GET['action'] ?? 'index';
             </div>
         </aside>
 
-        <!--
-            Contenido principal.
-            flex-1: toma todo el espacio restante (despues de la sidebar).
-            overflow-y-auto: scroll independiente del sidebar.
-            Cuando la sidebar se colapsa, el contenido se expande automaticamente.
-        -->
+        <!-- Contenido principal -->
         <div class="flex-1 overflow-y-auto">
-            <main class="w-full max-w-4xl mx-auto px-4 md:px-8 py-6 md:py-8 flex flex-col gap-6">
+            <main class="w-full max-w-4xl mx-auto px-4 md:px-8 py-6 md:py-8 pb-24 md:pb-8 flex flex-col gap-6">
                 <?php require $viewPath; ?>
             </main>
         </div>
     </div>
 
-    <footer class="bg-surface border-t border-border py-4 text-center text-sm text-text-light">
+    <!--
+        ============================================
+        BOTTOM NAVIGATION — Solo mobile (<md)
+        ============================================
+        Patron Material Design: barra de navegacion fija en la parte inferior.
+        Reemplaza la sidebar en mobile porque:
+          - El pulgar del usuario esta ABAJO, no arriba
+          - Es mas facil de alcanzar que un menu hamburguesa
+          - Es el patron standard en apps moviles (Instagram, Twitter, etc.)
+
+        fixed bottom-0: pegada al fondo de la pantalla.
+        pb-24 en el main: padding-bottom para que el contenido no quede tapado.
+        z-40: encima del contenido pero debajo de modales (z-50).
+    -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-border z-40">
+        <div class="flex items-center justify-around h-14">
+            <a href="?action=index"
+               class="flex flex-col items-center justify-center gap-0.5 flex-1 h-full no-underline transition-colors
+                      <?= $currentAction === 'index' ? 'text-primary' : 'text-text-light' ?>">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/>
+                </svg>
+                <span class="text-[10px] font-medium">Inicio</span>
+            </a>
+            <a href="?action=index&filter=pending"
+               class="flex flex-col items-center justify-center gap-0.5 flex-1 h-full no-underline transition-colors text-text-light">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                </svg>
+                <span class="text-[10px] font-medium">Pendientes</span>
+            </a>
+            <!-- Espacio para el FAB (el boton flotante se superpone aqui) -->
+            <div class="flex-1"></div>
+            <a href="?action=index&filter=completed"
+               class="flex flex-col items-center justify-center gap-0.5 flex-1 h-full no-underline transition-colors text-text-light">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                </svg>
+                <span class="text-[10px] font-medium">Hechas</span>
+            </a>
+            <button @click="mobileMenu = true"
+                    class="flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-text-light bg-transparent border-none cursor-pointer">
+                <div class="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center text-[10px] font-bold">
+                    <?= strtoupper(substr($_SESSION['user_name'] ?? 'U', 0, 1)) ?>
+                </div>
+                <span class="text-[10px] font-medium">Perfil</span>
+            </button>
+        </div>
+    </nav>
+
+    <!--
+        ============================================
+        FAB — Floating Action Button (solo mobile)
+        ============================================
+        Boton circular prominente que flota sobre el bottom nav.
+        Accion principal de la pantalla: crear nueva tarea.
+
+        ¿Por que un FAB?
+        - Es el patron mas reconocido para "accion principal" en mobile
+        - Gmail, Google Maps, WhatsApp... todos usan FABs
+        - Se posiciona donde el pulgar lo alcanza facilmente
+        - Destaca visualmente del resto de la interfaz
+
+        Posicionamiento:
+          fixed bottom-18: justo encima del bottom nav (h-14 + margen)
+          left-1/2 -translate-x-1/2: centrado horizontalmente
+          El efecto es que el FAB "flota" sobre el hueco central del bottom nav.
+    -->
+    <a href="?action=create"
+       class="md:hidden fixed bottom-17 left-1/2 -translate-x-1/2 z-40 w-14 h-14 bg-primary text-white rounded-full shadow-lg flex items-center justify-center hover:bg-primary-dark hover:shadow-xl transition-all no-underline active:scale-95">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+        </svg>
+    </a>
+
+    <!-- Footer solo visible en desktop -->
+    <footer class="hidden md:block bg-surface border-t border-border py-4 text-center text-sm text-text-light">
         <div class="w-full max-w-4xl mx-auto px-4">
             <p>&copy; <?= $currentYear ?> <?= $appName ?> — Curso PHP 8.5</p>
         </div>
