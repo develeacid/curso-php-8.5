@@ -145,7 +145,9 @@ function taskIndex(string $basePath): void
     $completedTasks = $taskModel->countCompleted();
     $pendingTasks = $taskModel->countPending();
 
-    require $basePath . '/app/views/tasks/index.php';
+    $pageTitle = $appName . ' - Gestion de Tareas';
+    $viewPath = $basePath . '/app/views/tasks/index.php';
+    require $basePath . '/app/views/layouts/app.php';
 }
 
 /**
@@ -177,13 +179,15 @@ function taskCreate(string $basePath): void
                 $taskModel = new Task(currentUserId());
                 $taskModel->create($title, $description);
 
-                header('Location: /?created=1');
+                header('Location: /?action=index&created=1');
                 exit;
             }
         }
     }
 
-    require $basePath . '/app/views/tasks/create.php';
+    $pageTitle = $appName . ' - Nueva Tarea';
+    $viewPath = $basePath . '/app/views/tasks/create.php';
+    require $basePath . '/app/views/layouts/app.php';
 }
 
 /**
@@ -200,7 +204,7 @@ function taskEdit(string $basePath): void
 
     $task = $taskModel->findById($id);
     if ($task === false) {
-        header('Location: /');
+        header('Location: /?action=index');
         exit;
     }
 
@@ -216,7 +220,7 @@ function taskEdit(string $basePath): void
             if (empty($errors)) {
                 $taskModel->update($id, $title, $description);
 
-                header('Location: /');
+                header('Location: /?action=index');
                 exit;
             }
 
@@ -225,7 +229,9 @@ function taskEdit(string $basePath): void
         }
     }
 
-    require $basePath . '/app/views/tasks/edit.php';
+    $pageTitle = $appName . ' - Editar Tarea';
+    $viewPath = $basePath . '/app/views/tasks/edit.php';
+    require $basePath . '/app/views/layouts/app.php';
 }
 
 /**
@@ -240,7 +246,7 @@ function taskDelete(): void
         $taskModel->delete($id);
     }
 
-    header('Location: /');
+    header('Location: /?action=index');
     exit;
 }
 
@@ -257,6 +263,6 @@ function taskToggle(): void
         $taskModel->toggleComplete($id, $completed);
     }
 
-    header('Location: /');
+    header('Location: /?action=index');
     exit;
 }

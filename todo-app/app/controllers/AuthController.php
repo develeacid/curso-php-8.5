@@ -74,13 +74,16 @@ function authRegister(string $basePath): void
                 $_SESSION['user_id'] = $userId;
                 $_SESSION['user_name'] = $name;
 
-                header('Location: /');
+                header('Location: /?action=index');
                 exit;
             }
         }
     }
 
-    require $basePath . '/app/views/auth/register.php';
+    // Renderizar con el layout auth (card centrada)
+    $pageTitle = $appName . ' - Registro';
+    $viewPath = $basePath . '/app/views/auth/register.php';
+    require $basePath . '/app/views/layouts/auth.php';
 }
 
 /**
@@ -118,14 +121,17 @@ function authLogin(string $basePath): void
                     $_SESSION['user_id'] = $user['id'];
                     $_SESSION['user_name'] = $user['name'];
 
-                    header('Location: /');
+                    header('Location: /?action=index');
                     exit;
                 }
             }
         }
     }
 
-    require $basePath . '/app/views/auth/login.php';
+    // Renderizar con el layout auth (card centrada)
+    $pageTitle = $appName . ' - Iniciar Sesion';
+    $viewPath = $basePath . '/app/views/auth/login.php';
+    require $basePath . '/app/views/layouts/auth.php';
 }
 
 /**

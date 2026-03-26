@@ -1,54 +1,55 @@
 <?php
 /**
- * Fase 4 — Commit 14: Tokens CSRF y sesiones
+ * Commit 27 — Layout público y landing page
  *
- * ¿Qué es CSRF (Cross-Site Request Forgery)?
- * Un ataque donde un sitio malicioso hace que tu navegador envíe un formulario
- * a NUESTRA app sin que tú lo sepas. Ejemplo:
- *   1. Estás logueado en Todo App
- *   2. Visitas un sitio malicioso que tiene un formulario oculto
- *   3. Ese formulario hace POST a nuestro ?action=delete&id=1
- *   4. Tu navegador envía la petición con tu sesión activa → tarea eliminada
+ * ¿Por qué múltiples layouts?
+ * Una app real tiene diferentes "marcos" para diferentes páginas:
+ *   - Layout público: landing page → nav con logo + botones login/registro
+ *   - Layout auth: login/registro → card centrada, sin nav completa
+ *   - Layout app: dashboard → header con usuario, contenido protegido
  *
- * ¿Cómo prevenirlo?
- * Con un token CSRF: un código secreto que solo nuestro formulario conoce.
- *   1. Al mostrar el formulario, generamos un token aleatorio y lo guardamos en la sesión
- *   2. El formulario incluye el token en un campo hidden
- *   3. Al recibir el POST, verificamos que el token coincida con el de la sesión
- *   4. Un sitio externo no puede conocer el token → su POST es rechazado
+ * Un layout es un archivo PHP que define la estructura HTML común
+ * (head, nav, footer) y dentro incluye la vista específica.
  *
- * ¿Qué es una sesión?
- * Es un mecanismo para guardar datos del usuario entre peticiones.
- * PHP guarda los datos en el servidor y le da al navegador una cookie (PHPSESSID)
- * para identificar al usuario. session_start() inicia o reanuda la sesión.
+ * Flujo:
+ *   1. El router determina qué acción ejecutar
+ *   2. El controlador prepara los datos y define $viewPath y $pageTitle
+ *   3. El controlador hace require del LAYOUT (no de la vista)
+ *   4. El layout renderiza el marco y hace require de $viewPath
+ *
+ * Así, la vista solo contiene el contenido específico de esa página,
+ * sin repetir <!DOCTYPE>, <head>, <nav> y <footer> en cada archivo.
  */
 
-// session_start() DEBE ir antes de cualquier salida HTML.
-// Inicia la sesión o la reanuda si ya existe una cookie PHPSESSID.
 session_start();
 
-// Ruta base del proyecto
 $basePath = dirname(__DIR__);
 
-// Cargar configuración
 require $basePath . '/includes/config.php';
 
-// Cargar modelos y controladores
 require_once $basePath . '/app/models/Database.php';
 require_once $basePath . '/app/models/Task.php';
 require_once $basePath . '/app/models/User.php';
 require_once $basePath . '/app/controllers/TaskController.php';
 require_once $basePath . '/app/controllers/AuthController.php';
 
-// -- Enrutador simple --
-// Leemos el parámetro "action" de la URL. Si no existe, usamos 'index' por defecto.
-// El operador ?? se llama "null coalescing": devuelve el valor de la izquierda
-// si existe y no es null, o el de la derecha si no.
-$action = $_GET['action'] ?? 'index';
+$action = $_GET['action'] ?? 'home';
 
-// Ejecutamos la acción correspondiente
 switch ($action) {
-    // -- Rutas de autenticación (públicas) --
+    // -- Ruta pública: landing page --
+    // Si el usuario ya está logueado, lo mandamos al dashboard.
+    // Si no, mostramos la landing page con el layout público.
+    case 'home':
+        if (isset($_SESSION['user_id'])) {
+            header('Location: /?action=index');
+            exit;
+        }
+        $pageTitle = $appName . ' — Organiza tus tareas';
+        $viewPath = $basePath . '/app/views/home.php';
+        require $basePath . '/app/views/layouts/public.php';
+        break;
+
+    // -- Rutas de autenticación (layout auth: card centrada) --
     case 'register':
         authRegister($basePath);
         break;
@@ -61,7 +62,12 @@ switch ($action) {
         authLogout();
         break;
 
-    // -- Rutas de tareas (protegidas: requieren login) --
+    // -- Rutas de tareas (layout app: header + contenido) --
+    case 'index':
+        requireAuth();
+        taskIndex($basePath);
+        break;
+
     case 'create':
         requireAuth();
         taskCreate($basePath);
