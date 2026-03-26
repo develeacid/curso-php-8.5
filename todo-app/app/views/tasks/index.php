@@ -35,16 +35,21 @@
 ?>
 
 <!-- Stats -->
+<!--
+    Stats con animacion hover (stats__card-animated).
+    Commit 33: al pasar el mouse, la card se eleva ligeramente.
+    Combinado con el contador animado del app.js.
+-->
 <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div class="bg-surface rounded-lg shadow p-6 text-center border-l-4 border-primary">
+    <div class="stats__card-animated bg-surface rounded-lg shadow p-6 text-center border-l-4 border-primary cursor-default">
         <span class="stats__number block text-3xl font-bold leading-tight"><?= $totalTasks ?></span>
         <span class="text-xs text-text-light uppercase tracking-wider mt-1 block">Total</span>
     </div>
-    <div class="bg-surface rounded-lg shadow p-6 text-center border-l-4 border-success">
+    <div class="stats__card-animated bg-surface rounded-lg shadow p-6 text-center border-l-4 border-success cursor-default">
         <span class="stats__number block text-3xl font-bold leading-tight"><?= $completedTasks ?></span>
         <span class="text-xs text-text-light uppercase tracking-wider mt-1 block">Completadas</span>
     </div>
-    <div class="bg-surface rounded-lg shadow p-6 text-center border-l-4 border-warning">
+    <div class="stats__card-animated bg-surface rounded-lg shadow p-6 text-center border-l-4 border-warning cursor-default">
         <span class="stats__number block text-3xl font-bold leading-tight"><?= $pendingTasks ?></span>
         <span class="text-xs text-text-light uppercase tracking-wider mt-1 block">Pendientes</span>
     </div>
@@ -214,6 +219,27 @@
             Fecha
             <span x-show="sortField === 'date'" x-text="sortAsc ? '↑' : '↓'"></span>
         </button>
+    </div>
+
+    <!--
+        Skeleton loading: placeholder visible mientras Alpine se inicializa.
+
+        ¿Como funciona?
+        - Sin Alpine (primer instante): el skeleton es visible, las tareas NO
+        - Con Alpine (despues de cargar): el skeleton desaparece, las tareas SI
+
+        Usamos x-show="false" que Alpine evalua al inicializarse.
+        ANTES de Alpine: x-show no existe → el div es visible (skeleton se ve).
+        DESPUÉS de Alpine: x-show="false" → el div se oculta.
+
+        Es una tecnica sutil: el skeleton se ve solo durante la carga
+        del JS (~100-300ms). En conexiones rapidas casi no se nota,
+        pero en conexiones lentas da feedback visual de que algo viene.
+    -->
+    <div x-data x-show="false" class="flex flex-col gap-2 mt-2">
+        <div class="skeleton h-20 rounded-lg"></div>
+        <div class="skeleton h-20 rounded-lg"></div>
+        <div class="skeleton h-20 rounded-lg"></div>
     </div>
 
     <!-- Lista de tareas -->

@@ -239,28 +239,7 @@
     content: ' ↓';
 }
 
-/* Checkbox checked — estilo del checkmark cuando la tarea está completada */
-.task-item__checkbox:checked + .task-item__checkmark {
-    @apply bg-success border-success;
-}
-
-.task-item__checkbox:checked + .task-item__checkmark::after {
-    content: '';
-    position: absolute;
-    top: 3px;
-    left: 6px;
-    width: 5px;
-    height: 10px;
-    border: solid #fff;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-}
-
-.task-item__checkmark {
-    position: relative;
-}
-
-/* Animación de salida al eliminar tarea (JS añade esta clase) */
+/* Animacion de salida al eliminar tarea (JS anade esta clase) */
 .animate-slide-out {
     animation: slideOutRight 250ms ease-in forwards;
     pointer-events: none;
@@ -310,14 +289,211 @@
     @apply px-3 py-2;
 }
 
-/* Dark mode toggle icon */
-.theme-toggle__icon {
-    display: inline-block;
-    font-size: 1.1rem;
-    transition: transform 300ms ease-in-out;
+/* ============================================
+   Commit 33 — Transiciones avanzadas
+   ============================================
+   Animaciones que hacen la app sentirse "viva":
+   - Skeleton loading: placeholder mientras carga
+   - Stagger: cada elemento aparece con delay incremental
+   - Checkbox bounce: micro-interaccion al completar tarea
+   - Ripple: efecto de onda al hacer click en botones
+   - Scale-in: efecto de "pop" al aparecer
+
+   ¿Por que animaciones?
+   - Feedback visual: el usuario sabe que algo paso
+   - Continuidad: las transiciones ayudan a seguir el flujo
+   - Profesionalismo: una app sin animaciones se siente "plana"
+
+   ¿Cuando NO animar?
+   - Si el usuario prefiere reduced-motion (accesibilidad)
+   - Si la animacion distrae mas de lo que ayuda
+   - Si ralentiza la interfaz (> 300ms para acciones frecuentes)
+   ============================================ */
+
+/* -- Skeleton loading --
+   Placeholder animado que se muestra mientras cargan los datos.
+   Es un rectangulo gris con un brillo que se mueve de izquierda a derecha.
+
+   ¿Por que skeleton y no un spinner?
+   - El skeleton muestra la FORMA del contenido que viene
+   - El usuario sabe que va a aparecer (reduce ansiedad)
+   - Se siente mas rapido que un spinner girando
+
+   Usa @keyframes shimmer para mover un gradiente linear.
+   background-size: 200% hace que el gradiente sea el doble de ancho,
+   y la animacion lo mueve de derecha a izquierda.
+*/
+.skeleton {
+    background: linear-gradient(
+        90deg,
+        var(--color-border) 25%,
+        var(--color-bg) 50%,
+        var(--color-border) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s ease-in-out infinite;
+    border-radius: var(--radius);
 }
 
-/* Accesibilidad: reducir movimiento */
+@keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* -- Stagger slide-in --
+   Cada tarea aparece con un delay incremental (efecto cascada).
+   --delay es una CSS custom property definida por JS:
+     element.style.setProperty('--delay', '50ms')
+
+   animation-delay: var(--delay) hace que cada elemento espere
+   su turno antes de empezar la animacion.
+
+   animation-fill-mode: backwards mantiene opacity:0 ANTES de que
+   empiece la animacion (evita flash del contenido).
+*/
+.animate-slide-in {
+    animation: slideIn 300ms ease-out backwards;
+    animation-delay: var(--delay, 0ms);
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* -- Scale-in (pop) --
+   Efecto de "aparecer con rebote" para elementos nuevos.
+   Usado cuando se crea una tarea nueva.
+*/
+.animate-scale-in {
+    animation: scaleIn 300ms ease-out backwards;
+    animation-delay: var(--delay, 0ms);
+}
+
+@keyframes scaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* -- Checkbox bounce --
+   Micro-interaccion cuando se marca una tarea como completada.
+   El checkmark "rebota" brevemente para dar feedback visual.
+
+   ¿Que es una micro-interaccion?
+   Una animacion muy corta (< 300ms) que responde a una accion del usuario.
+   Ejemplos: like de Instagram (corazon que crece), toggle de switch, etc.
+   Son sutiles pero hacen la app sentirse mas "responsive".
+*/
+.task-item__checkmark:active {
+    transform: scale(0.85);
+}
+
+.task-item__checkbox:checked + .task-item__checkmark {
+    @apply bg-success border-success;
+    animation: checkBounce 300ms ease-out;
+}
+
+@keyframes checkBounce {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.25); }
+    70%  { transform: scale(0.95); }
+    100% { transform: scale(1); }
+}
+
+.task-item__checkbox:checked + .task-item__checkmark::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 6px;
+    width: 5px;
+    height: 10px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.task-item__checkmark {
+    position: relative;
+}
+
+/* -- Ripple effect --
+   Efecto de onda al hacer click en botones (Material Design).
+   Un circulo se expande desde el punto de click.
+
+   Implementacion CSS pura:
+   Usamos ::after como pseudo-elemento que se escala de 0 a 1.
+   :active dispara la animacion al hacer click.
+
+   La version completa necesitaria JS para posicionar el ripple
+   en el punto exacto del click, pero esta version CSS es suficiente
+   y no necesita JavaScript.
+*/
+.tw-btn-primary {
+    position: relative;
+    overflow: hidden;
+}
+
+.tw-btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(255,255,255,0.3) 0%, transparent 70%);
+    transform: scale(0);
+    opacity: 0;
+    transition: transform 400ms ease-out, opacity 300ms ease-out;
+    border-radius: inherit;
+}
+
+.tw-btn-primary:active::after {
+    transform: scale(2.5);
+    opacity: 1;
+    transition: transform 0ms, opacity 0ms;
+}
+
+/* -- Stats card hover --
+   Animacion sutil al pasar el mouse sobre las cards de estadisticas.
+*/
+.stats__card-animated {
+    transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+.stats__card-animated:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+/* ============================================
+   Accesibilidad: prefers-reduced-motion
+   ============================================
+   Algunas personas tienen sensibilidad al movimiento (vertigo,
+   nauseas, migranas). Los sistemas operativos permiten activar
+   "reducir movimiento" en las preferencias de accesibilidad.
+
+   prefers-reduced-motion: reduce se activa cuando el usuario
+   tiene esa preferencia. Desactivamos TODAS las animaciones:
+   - animation-duration: 0.01ms → la animacion termina instantaneamente
+   - transition-duration: 0.01ms → las transiciones son instantaneas
+   - scroll-behavior: auto → scroll sin suavizado
+
+   No usamos 0ms porque algunos navegadores ignoran 0ms.
+   0.01ms es tan rapido que es imperceptible pero se procesa.
+
+   IMPORTANTE: esto no es opcional. Es un requisito de accesibilidad
+   (WCAG 2.1, criterio 2.3.3). Si tu app tiene animaciones,
+   DEBE respetar prefers-reduced-motion.
+   ============================================ */
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -326,5 +502,9 @@
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
+    }
+
+    .skeleton {
+        animation: none !important;
     }
 }
