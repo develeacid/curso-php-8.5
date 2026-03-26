@@ -218,11 +218,11 @@ $currentAction = $_GET['action'] ?? 'index';
             │ [icono] │  ← colapsada (texto oculto)
             └────────┘
         -->
-        <aside class="sidebar-collapsible hidden md:flex flex-col bg-surface border-r border-border transition-all duration-300 shrink-0"
+        <aside class="sidebar-collapsible hidden md:flex flex-col bg-surface border-r border-border transition-all duration-300 shrink-0 h-full sticky top-0 max-h-[calc(100vh-3.5rem)]"
                :class="sidebarOpen ? 'w-60' : 'w-16'"
 
             <!-- Navegacion principal -->
-            <nav class="flex-1 py-4 flex flex-col gap-1 px-2">
+            <nav class="flex-1 py-4 flex flex-col gap-1 px-2 overflow-y-auto">
                 <!--
                     Cada item de navegacion:
                     - flex items-center gap-3: icono + texto en linea
@@ -297,21 +297,95 @@ $currentAction = $_GET['action'] ?? 'index';
                 </a>
             </nav>
 
-            <!-- Pie de sidebar: info del usuario -->
+            <!--
+                Pie de sidebar: avatar con dropdown.
+
+                Commit 31 — Dropdowns y modales
+
+                ¿Qué es un dropdown?
+                Un menu que aparece al hacer click en un elemento "trigger".
+                Se posiciona debajo (o arriba) del trigger usando CSS:
+                  - El contenedor tiene position: relative
+                  - El menu tiene position: absolute
+                  - Asi el menu se posiciona RELATIVO al contenedor
+
+                ¿Como cerrarlo al hacer click fuera?
+                Alpine tiene @click.outside: se ejecuta cuando el click
+                ocurre FUERA del elemento. Es el patron "click outside".
+
+                ANTES (JS vanilla):
+                  document.addEventListener('click', function(e) {
+                      if (!dropdown.contains(e.target)) {
+                          dropdown.style.display = 'none';
+                      }
+                  });
+
+                DESPUÉS (Alpine):
+                  @click.outside="open = false"
+            -->
             <div class="border-t border-border p-3">
-                <div class="flex items-center gap-3"
-                     :class="!sidebarOpen && 'justify-center'">
+                <div x-data="{ open: false }" class="relative">
+                    <button @click="open = !open"
+                            class="flex items-center gap-3 w-full bg-transparent border-none cursor-pointer p-0 text-left"
+                            :class="!sidebarOpen && 'justify-center'">
+                        <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">
+                            <?= strtoupper(substr($_SESSION['user_name'] ?? 'U', 0, 1)) ?>
+                        </div>
+                        <div class="whitespace-nowrap overflow-hidden transition-all duration-300"
+                             :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">
+                            <p class="text-sm font-medium text-text leading-tight"><?= $_SESSION['user_name'] ?? 'Usuario' ?></p>
+                            <p class="text-xs text-text-light">Ver opciones</p>
+                        </div>
+                    </button>
+
                     <!--
-                        Avatar: circulo con la inicial del nombre.
-                        En una app real usarias una imagen de perfil.
+                        Dropdown menu.
+                        - bottom-full mb-2: aparece ARRIBA del trigger (porque esta abajo)
+                        - left-0: alineado a la izquierda
+                        - @click.outside: cierra al hacer click fuera
+                        - z-50: encima de todo lo demas
+
+                        Posicionamiento:
+                          position: relative (contenedor padre)
+                          └── position: absolute (dropdown)
+                              bottom: 100% → justo arriba del padre
                     -->
-                    <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">
-                        <?= strtoupper(substr($_SESSION['user_name'] ?? 'U', 0, 1)) ?>
-                    </div>
-                    <div class="whitespace-nowrap overflow-hidden transition-all duration-300"
-                         :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">
-                        <p class="text-sm font-medium text-text leading-tight"><?= $_SESSION['user_name'] ?? 'Usuario' ?></p>
-                        <a href="?action=logout" class="text-xs text-text-light hover:text-danger transition-colors no-underline">Cerrar sesion</a>
+                    <div x-show="open"
+                         @click.outside="open = false"
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 scale-95"
+                         x-transition:enter-end="opacity-100 scale-100"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100 scale-100"
+                         x-transition:leave-end="opacity-0 scale-95"
+                         class="absolute bottom-full mb-2 left-0 w-48 bg-surface border border-border rounded-lg shadow-lg py-1 z-50"
+                         style="display: none;">
+                        <div class="px-3 py-2 border-b border-border">
+                            <p class="text-sm font-semibold text-text"><?= $_SESSION['user_name'] ?? 'Usuario' ?></p>
+                            <p class="text-xs text-text-light">Cuenta personal</p>
+                        </div>
+                        <a href="?action=index" @click="open = false"
+                           class="flex items-center gap-2 px-3 py-2 text-sm text-text-light hover:bg-bg hover:text-text transition-colors no-underline">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/>
+                            </svg>
+                            Dashboard
+                        </a>
+                        <button @click="toggleDark(); open = false"
+                                class="flex items-center gap-2 px-3 py-2 text-sm text-text-light hover:bg-bg hover:text-text transition-colors w-full bg-transparent border-none cursor-pointer text-left">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/>
+                            </svg>
+                            <span x-text="dark ? 'Tema claro' : 'Tema oscuro'">Tema oscuro</span>
+                        </button>
+                        <div class="border-t border-border my-1"></div>
+                        <a href="?action=logout"
+                           class="flex items-center gap-2 px-3 py-2 text-sm text-danger hover:bg-danger-light transition-colors no-underline">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/>
+                            </svg>
+                            Cerrar sesion
+                        </a>
                     </div>
                 </div>
             </div>

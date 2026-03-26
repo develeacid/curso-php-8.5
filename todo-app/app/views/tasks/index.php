@@ -114,6 +114,29 @@
         this.showDeleteModal = false;
         this.deleteTaskId = null;
         this.deleteTaskTitle = '';
+    },
+
+    // -- Modal de creacion rapida (Commit 31) --
+    showQuickCreate: false,
+    quickTitle: '',
+    quickDescription: '',
+
+    // -- Menu contextual (Commit 31) --
+    contextMenu: { show: false, x: 0, y: 0, taskId: null, taskTitle: '' },
+
+    openContextMenu(event, id, title) {
+        event.preventDefault();
+        this.contextMenu = {
+            show: true,
+            x: event.clientX,
+            y: event.clientY,
+            taskId: id,
+            taskTitle: title
+        };
+    },
+
+    closeContextMenu() {
+        this.contextMenu.show = false;
     }
 }">
     <!-- Toolbar: busqueda + filtros -->
@@ -144,7 +167,19 @@
                     Completadas
                 </button>
             </div>
-            <a href="?action=create" class="tw-btn-primary w-full sm:w-auto text-center no-underline">Nueva tarea</a>
+            <!--
+                Boton de creacion rapida: abre un modal sin navegar.
+
+                ANTES: <a href="?action=create"> → navega a otra pagina
+                DESPUÉS: @click="showQuickCreate = true" → modal inline
+
+                Mantenemos el enlace a la pagina completa como alternativa
+                (por si el usuario quiere mas espacio para escribir).
+            -->
+            <button @click="showQuickCreate = true"
+                    class="tw-btn-primary w-full sm:w-auto text-center">
+                Nueva tarea
+            </button>
         </div>
     </section>
 
@@ -203,6 +238,7 @@
             data-title="<?= strtolower($task['title']) ?>"
             data-date="<?= $task['created_at'] ?>"
             data-index="<?= $taskIndex++ ?>"
+            @contextmenu="openContextMenu($event, <?= $task['id'] ?>, '<?= addslashes($task['title']) ?>')"
             x-show="
                 (filter === 'all' || (filter === 'completed' && <?= $task['completed'] ? 'true' : 'false' ?>) || (filter === 'pending' && <?= $task['completed'] ? 'false' : 'true' ?>))
                 && (search === '' || '<?= strtolower(addslashes($task['title'])) ?>'.includes(search.toLowerCase()))
@@ -357,6 +393,138 @@
                     Eliminar
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!--
+        Menu contextual (click derecho).
+
+        Commit 31 — ¿Qué es un menu contextual?
+        El menu que aparece al hacer click derecho sobre un elemento.
+        En apps web, podemos reemplazar el menu nativo del navegador
+        con nuestro propio menu personalizado.
+
+        ¿Como funciona?
+        1. @contextmenu en cada tarea captura el click derecho
+        2. event.preventDefault() evita que aparezca el menu del navegador
+        3. Guardamos las coordenadas del mouse (event.clientX/Y)
+        4. Mostramos nuestro menu en esas coordenadas con position: fixed
+
+        position: fixed + top/left con coordenadas del mouse:
+        El menu aparece EXACTAMENTE donde el usuario hizo click derecho.
+
+        @click.outside: cierra el menu al hacer click en cualquier otro lugar.
+        @contextmenu.outside: cierra si haces click derecho en otro lugar.
+    -->
+    <div x-show="contextMenu.show"
+         @click.outside="closeContextMenu()"
+         @contextmenu.outside="closeContextMenu()"
+         @keydown.escape.window="closeContextMenu()"
+         x-transition:enter="transition ease-out duration-100"
+         x-transition:enter-start="opacity-0 scale-95"
+         x-transition:enter-end="opacity-100 scale-100"
+         x-transition:leave="transition ease-in duration-75"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed z-50 bg-surface border border-border rounded-lg shadow-lg py-1 w-44"
+         :style="'top: ' + contextMenu.y + 'px; left: ' + contextMenu.x + 'px'"
+         style="display: none;">
+        <a :href="'?action=edit&id=' + contextMenu.taskId"
+           class="flex items-center gap-2 px-3 py-2 text-sm text-text-light hover:bg-bg hover:text-text transition-colors no-underline">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125"/>
+            </svg>
+            Editar
+        </a>
+        <button @click="openDeleteModal(contextMenu.taskId, contextMenu.taskTitle); closeContextMenu()"
+                class="flex items-center gap-2 px-3 py-2 text-sm text-danger hover:bg-danger-light transition-colors w-full bg-transparent border-none cursor-pointer text-left">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"/>
+            </svg>
+            Eliminar
+        </button>
+    </div>
+
+    <!--
+        Modal de creacion rapida.
+
+        ¿Por que un modal en vez de navegar a otra pagina?
+        - Mas rapido: no hay carga de pagina
+        - El usuario no pierde el contexto (sigue viendo sus tareas)
+        - Ideal para crear tareas simples (solo titulo)
+        - Para tareas con mas detalle, el enlace al formulario completo sigue disponible
+
+        Este modal envia un formulario POST normal (no AJAX).
+        Funciona exactamente igual que el formulario de crear — solo que
+        esta "flotando" encima del dashboard en vez de en otra pagina.
+    -->
+    <div x-show="showQuickCreate"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         @keydown.escape.window="showQuickCreate = false"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4"
+         style="display: none;">
+        <div @click.self="showQuickCreate = false" class="absolute inset-0 bg-black/50"></div>
+        <div x-show="showQuickCreate"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 scale-95"
+             x-transition:enter-end="opacity-100 scale-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 scale-100"
+             x-transition:leave-end="opacity-0 scale-95"
+             class="relative z-10 bg-surface rounded-lg shadow-lg p-6 w-full max-w-md">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-text">Creacion rapida</h3>
+                <button @click="showQuickCreate = false"
+                        class="text-text-light hover:text-text transition-colors bg-transparent border-none cursor-pointer p-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <form method="POST" action="?action=create" class="flex flex-col gap-4">
+                <?= csrfField() ?>
+                <div class="flex flex-col gap-1">
+                    <label for="quick-title" class="text-sm font-semibold text-text">Titulo</label>
+                    <input
+                        type="text"
+                        id="quick-title"
+                        name="title"
+                        x-model="quickTitle"
+                        class="px-3 py-2.5 border border-border rounded bg-bg text-text text-base font-sans focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+                        placeholder="¿Que necesitas hacer?"
+                        required
+                    >
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="quick-desc" class="text-sm font-semibold text-text">Descripcion <span class="font-normal text-text-light">(opcional)</span></label>
+                    <textarea
+                        id="quick-desc"
+                        name="description"
+                        x-model="quickDescription"
+                        class="px-3 py-2.5 border border-border rounded bg-bg text-text text-base font-sans resize-y min-h-15 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+                        placeholder="Detalles adicionales..."
+                        rows="2"
+                    ></textarea>
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                    <a href="?action=create" class="text-xs text-text-light hover:text-primary transition-colors no-underline">Formulario completo →</a>
+                    <div class="flex gap-2">
+                        <button type="button" @click="showQuickCreate = false"
+                                class="px-4 py-2 rounded text-sm font-semibold bg-bg text-text border border-border hover:bg-border transition-colors cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button type="submit"
+                                class="tw-btn-primary">
+                            Crear
+                        </button>
+                    </div>
+                </div>
+            </form>
         </div>
     </div>
 </div>
