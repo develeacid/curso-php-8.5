@@ -179,7 +179,9 @@ function taskCreate(string $basePath): void
                 $taskModel = new Task(currentUserId());
                 $taskModel->create($title, $description);
 
-                header('Location: /?action=index&created=1');
+                $_SESSION['flash_message'] = 'Tarea creada correctamente.';
+                $_SESSION['flash_type'] = 'success';
+                header('Location: /?action=index');
                 exit;
             }
         }
@@ -220,6 +222,8 @@ function taskEdit(string $basePath): void
             if (empty($errors)) {
                 $taskModel->update($id, $title, $description);
 
+                $_SESSION['flash_message'] = 'Tarea actualizada correctamente.';
+                $_SESSION['flash_type'] = 'success';
                 header('Location: /?action=index');
                 exit;
             }
@@ -244,6 +248,9 @@ function taskDelete(): void
 
         $taskModel = new Task(currentUserId());
         $taskModel->delete($id);
+
+        $_SESSION['flash_message'] = 'Tarea eliminada.';
+        $_SESSION['flash_type'] = 'info';
     }
 
     header('Location: /?action=index');

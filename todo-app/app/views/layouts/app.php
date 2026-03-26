@@ -125,6 +125,64 @@
         </div>
     </header>
 
+    <!--
+        Notificaciones Toast con Alpine.
+
+        ¿Qué es un toast?
+        Un mensaje temporal que aparece en una esquina de la pantalla
+        y desaparece solo despues de unos segundos. Ejemplos:
+          "Tarea creada correctamente" (verde)
+          "Tarea eliminada" (rojo)
+          "Cambios guardados" (azul)
+
+        ANTES (sin toasts):
+          - El usuario creaba una tarea → redireccion → ¿funciono? no hay feedback
+          - El unico feedback era ver la tarea en la lista
+
+        DESPUÉS (con toasts):
+          - "Tarea creada correctamente" aparece arriba por 3 segundos
+          - El usuario sabe que la accion fue exitosa sin buscar en la lista
+
+        ¿Como funciona?
+          1. PHP guarda un mensaje en $_SESSION['flash'] antes de redirigir
+          2. El layout lee $_SESSION['flash'] y lo pone en x-data
+          3. Alpine muestra el toast con x-show y x-transition
+          4. setTimeout lo oculta automaticamente despues de 3 segundos
+
+        x-init: ejecuta codigo cuando el componente se inicializa.
+          Aqui lo usamos para el auto-dismiss (desaparecer solo).
+    -->
+    <?php
+    // Leer y limpiar el mensaje flash de la sesion
+    $flashMessage = $_SESSION['flash_message'] ?? null;
+    $flashType = $_SESSION['flash_type'] ?? 'success';
+    unset($_SESSION['flash_message'], $_SESSION['flash_type']);
+    ?>
+
+    <?php if ($flashMessage): ?>
+    <div x-data="{ show: true }"
+         x-init="setTimeout(() => show = false, 3000)"
+         x-show="show"
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 -translate-y-4"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100 translate-y-0"
+         x-transition:leave-end="opacity-0 -translate-y-4"
+         class="fixed top-4 right-4 z-50 max-w-sm shadow-lg rounded-lg p-4 flex items-center gap-3 cursor-pointer
+                <?= $flashType === 'success' ? 'bg-success text-white' : '' ?>
+                <?= $flashType === 'error' ? 'bg-danger text-white' : '' ?>
+                <?= $flashType === 'info' ? 'bg-primary text-white' : '' ?>"
+         @click="show = false">
+        <span class="text-lg">
+            <?= $flashType === 'success' ? '&#10003;' : '' ?>
+            <?= $flashType === 'error' ? '&#10007;' : '' ?>
+            <?= $flashType === 'info' ? '&#8505;' : '' ?>
+        </span>
+        <span class="text-sm font-medium"><?= htmlspecialchars($flashMessage) ?></span>
+    </div>
+    <?php endif; ?>
+
     <main class="w-full max-w-4xl mx-auto px-4 md:px-8 flex-1 py-6 md:py-8 flex flex-col gap-6">
         <?php require $viewPath; ?>
     </main>

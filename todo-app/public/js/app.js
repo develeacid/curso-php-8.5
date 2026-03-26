@@ -1,26 +1,29 @@
 /**
- * Commit 28 — app.js: funcionalidades que complementan a Alpine.js
+ * Commit 29 — app.js: solo funcionalidades que NO migran a Alpine.
  *
- * ¿Qué se queda aquí y qué migró a Alpine?
+ * MIGRADO A ALPINE (commits 28-29):
+ *   - Filtros → x-data + @click + x-show
+ *   - Busqueda → x-model + x-show
+ *   - Dark mode → x-data + @click en layout
+ *   - Ordenamiento → @click + sort() en x-data
+ *   - Confirmacion eliminar → modal con x-show + x-transition
+ *   - Notificaciones toast → flash messages + x-data + setTimeout
  *
- * MIGRADO A ALPINE (ya no está aquí):
- *   - Filtros (todas/pendientes/completadas) → x-data + @click + x-show
- *   - Búsqueda en tiempo real → x-model + x-show
- *   - Dark mode toggle → x-data + @click en el layout
- *
- * SE QUEDA EN JS VANILLA (aún aquí):
- *   - Contador animado (requestAnimationFrame — Alpine no tiene equivalente)
- *   - Animaciones stagger de entrada (manipulación directa del DOM)
- *   - Ordenamiento de tareas (reordena nodos del DOM)
- *   - Animación de salida al eliminar (CSS animation + form.submit)
- *   - Smooth scroll al crear tarea
+ * SE QUEDA EN JS VANILLA (aqui):
+ *   - Contador animado (requestAnimationFrame)
+ *   - Animaciones stagger (CSS custom properties + classList)
  *   - Swipe para eliminar en mobile (touch events)
  *   - Pull-to-refresh (touch events)
- *   - ResizeObserver (API del navegador, no tiene equivalente en Alpine)
+ *   - ResizeObserver (API del navegador)
+ *   - matchMedia para responsive JS
  *
- * En el Commit 29 migraremos más cosas (sort, confirmación de eliminar).
- * Algunas cosas (touch events, ResizeObserver) se quedan en JS vanilla
- * porque Alpine no está diseñado para eso.
+ * ¿Por que estas cosas no migran a Alpine?
+ * Alpine es excelente para interactividad declarativa (mostrar/ocultar,
+ * toggle estados, formularios). Pero no esta disenado para:
+ *   - Animaciones frame-by-frame (requestAnimationFrame)
+ *   - Touch gestures complejos (swipe con umbral + feedback visual)
+ *   - APIs del navegador (ResizeObserver, IntersectionObserver)
+ * Para eso, JS vanilla es la herramienta correcta.
  */
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -68,85 +71,6 @@ document.addEventListener('DOMContentLoaded', function () {
             animateCounter(el, target, 600);
         }
     });
-
-    // ================================================================
-    // Ordenar tareas (se queda en JS vanilla)
-    // ================================================================
-
-    var sortState = { field: null, asc: true };
-
-    document.querySelectorAll('[data-sort]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var field = this.dataset.sort;
-
-            if (sortState.field === field) {
-                sortState.asc = !sortState.asc;
-            } else {
-                sortState.field = field;
-                sortState.asc = true;
-            }
-
-            sortTasks(field, sortState.asc);
-
-            document.querySelectorAll('[data-sort]').forEach(function (b) {
-                b.classList.remove('sort--active', 'sort--asc', 'sort--desc');
-            });
-            this.classList.add('sort--active', sortState.asc ? 'sort--asc' : 'sort--desc');
-        });
-    });
-
-    function sortTasks(field, ascending) {
-        if (!taskList) return;
-        var tasks = Array.from(taskList.children);
-
-        tasks.sort(function (a, b) {
-            var valA = a.dataset[field] || '';
-            var valB = b.dataset[field] || '';
-            var result = valA.localeCompare(valB);
-            return ascending ? result : -result;
-        });
-
-        tasks.forEach(function (task) {
-            taskList.appendChild(task);
-        });
-    }
-
-    // ================================================================
-    // Animación de salida al eliminar
-    // ================================================================
-
-    if (taskList) {
-        taskList.addEventListener('submit', function (event) {
-            var form = event.target;
-            if (form.action && form.action.includes('action=delete')) {
-                event.preventDefault();
-                var taskItem = form.closest('.task-item');
-                if (taskItem) {
-                    taskItem.classList.add('animate-slide-out');
-                    taskItem.addEventListener('animationend', function () {
-                        form.submit();
-                    }, { once: true });
-                } else {
-                    form.submit();
-                }
-            }
-        });
-    }
-
-    // ================================================================
-    // Smooth scroll al crear tarea
-    // ================================================================
-
-    var params = new URLSearchParams(window.location.search);
-    if (params.has('created') && taskList && taskList.firstElementChild) {
-        taskList.firstElementChild.scrollIntoView({
-            behavior: 'smooth',
-            block: 'center'
-        });
-        var newTask = taskList.firstElementChild;
-        newTask.style.setProperty('--delay', '0ms');
-        newTask.classList.add('animate-scale-in');
-    }
 
     // ================================================================
     // JS Responsive — matchMedia()
