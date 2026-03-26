@@ -1,37 +1,52 @@
 <?php
 /**
- * Layout: App — para usuarios autenticados (dashboard de tareas).
+ * Layout: App — para usuarios autenticados.
  *
- * Commit 28 — Setup Alpine.js
+ * Commit 30 — Sidebar colapsable
  *
- * ¿Qué es Alpine.js?
- * Un framework JavaScript minimalista (~17KB) que añade reactividad
- * directamente en el HTML. Es como "Tailwind para JavaScript":
- *   - Tailwind: utilities CSS en el HTML (class="flex gap-4")
- *   - Alpine: comportamiento JS en el HTML (x-data, x-show, @click)
+ * ¿Qué cambia en el layout?
  *
- * ¿Por qué Alpine y no React/Vue?
- *   - React/Vue necesitan build step, JSX/SFC, bundler, etc.
- *   - Alpine se incluye con un <script> y funciona inmediatamente
- *   - Perfecto para apps server-rendered (PHP, Rails, Laravel)
- *   - Para nuestra Todo App es más que suficiente
+ * ANTES (commits 27-29): layout de una columna
+ *   ┌──────────────────────────┐
+ *   │        HEADER            │
+ *   ├──────────────────────────┤
+ *   │                          │
+ *   │        CONTENIDO         │
+ *   │                          │
+ *   ├──────────────────────────┤
+ *   │        FOOTER            │
+ *   └──────────────────────────┘
  *
- * ¿Cuándo NO usar Alpine?
- *   - Apps muy complejas con cientos de componentes interactivos
- *   - SPAs (Single Page Applications) con routing del lado del cliente
- *   - Cuando necesitas un ecosistema grande (state management, router, SSR)
+ * DESPUÉS (commit 30): layout de dos columnas con sidebar
+ *   ┌────────────────────────────────┐
+ *   │           HEADER               │
+ *   ├────────┬───────────────────────┤
+ *   │        │                       │
+ *   │ SIDEBAR│     CONTENIDO         │
+ *   │        │                       │
+ *   ├────────┴───────────────────────┤
+ *   │           FOOTER               │
+ *   └────────────────────────────────┘
  *
- * Alpine se carga via CDN (sin build step):
- *   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"></script>
+ * La sidebar:
+ *   - Expandida: muestra iconos + texto (~240px)
+ *   - Colapsada: muestra solo iconos (~64px)
+ *   - La transicion es suave (CSS transition en width)
+ *   - El contenido principal se ajusta automaticamente (flex)
+ *   - En mobile se oculta (se vera en commit 32 como overlay)
  *
- * El atributo "defer" es importante:
- *   - Sin defer: el script se descarga y ejecuta INMEDIATAMENTE, bloqueando el HTML
- *   - Con defer: se descarga en paralelo y ejecuta DESPUÉS de parsear todo el HTML
- *   - Alpine NECESITA defer porque debe leer los atributos x-data del HTML
+ * Patron de layout:
+ *   Usamos Flexbox (no Grid) porque:
+ *   - Solo hay 2 columnas (sidebar + contenido)
+ *   - La sidebar cambia de ancho dinamicamente
+ *   - Flexbox maneja esto mejor: el contenido toma el espacio restante
  *
  * Variables esperadas:
  *   $pageTitle, $viewPath, $appName, $appSubtitle, $currentYear
  */
+
+// Determinar la accion actual para resaltar el item activo en la sidebar
+$currentAction = $_GET['action'] ?? 'index';
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -40,120 +55,107 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $pageTitle ?? $appName ?></title>
     <link rel="stylesheet" href="css/tailwind.css">
+    <script defer src="js/alpine.min.js"></script>
+    <!--
+        x-cloak: Alpine añade este atributo a elementos que no deben
+        verse hasta que Alpine se inicialice. Sin esto, el usuario ve
+        un "flash" del estado inicial antes de que Alpine lo procese.
+
+        Necesitamos esta regla CSS porque Alpine no la incluye por defecto.
+    -->
+    <style>[x-cloak] { display: none !important; }</style>
+    <!--
+        Script bloqueante (sin defer) que se ejecuta ANTES de renderizar.
+        Aplica el tema y el ancho de sidebar inmediatamente, evitando
+        el "flash" donde se ve el estado incorrecto por un instante.
+    -->
+    <script>
+        if (localStorage.getItem('theme') === 'dark' ||
+            (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        if (localStorage.getItem('sidebarOpen') === 'false') {
+            document.documentElement.setAttribute('data-sidebar', 'collapsed');
+        }
+    </script>
+    <style>
+        [data-sidebar="collapsed"] .sidebar-collapsible { width: 4rem !important; }
+    </style>
+</head>
+<!--
+    x-data en el body: estado global del layout.
+    - sidebarOpen: controla si la sidebar esta expandida o colapsada
+    - Guardamos la preferencia en localStorage (como el dark mode)
+
+    x-init: al cargar, aplicamos dark mode y leemos preferencia de sidebar
+-->
+<body class="font-sans bg-bg text-text min-h-screen flex flex-col leading-relaxed antialiased"
+      x-data="{
+          sidebarOpen: localStorage.getItem('sidebarOpen') !== 'false',
+          dark: localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches),
+          toggleSidebar() {
+              this.sidebarOpen = !this.sidebarOpen;
+              localStorage.setItem('sidebarOpen', this.sidebarOpen);
+              if (!this.sidebarOpen) {
+                  document.documentElement.setAttribute('data-sidebar', 'collapsed');
+              } else {
+                  document.documentElement.removeAttribute('data-sidebar');
+              }
+          },
+          toggleDark() {
+              this.dark = !this.dark;
+              localStorage.setItem('theme', this.dark ? 'dark' : 'light');
+              if (this.dark) {
+                  document.documentElement.setAttribute('data-theme', 'dark');
+              } else {
+                  document.documentElement.removeAttribute('data-theme');
+              }
+          }
+      }"
+      x-init="if (dark) document.documentElement.setAttribute('data-theme', 'dark')">
 
     <!--
-        Alpine.js — Carga LOCAL (sin CDN).
-
-        ¿Por qué local y no CDN?
-        Algunos navegadores (Edge, Brave) bloquean localStorage para scripts
-        de dominios externos (Tracking Prevention). Como Alpine usa localStorage
-        para el dark mode, lo servimos desde nuestro propio servidor.
-
-        Alternativa CDN (funciona en la mayoría de navegadores):
-          <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"></script>
-
-        ANTES (JS vanilla — nuestro app.js):
-          1. Seleccionar elementos: document.querySelector('.filters__btn')
-          2. Escuchar eventos: btn.addEventListener('click', function() { ... })
-          3. Modificar DOM: element.style.display = 'none'
-          4. Mantener estado: var currentFilter = 'all'
-
-        DESPUÉS (Alpine.js):
-          1. Declarar estado: x-data="{ filter: 'all' }"
-          2. Reaccionar a eventos: @click="filter = 'completed'"
-          3. Mostrar/ocultar: x-show="filter === 'all' || ..."
-          4. El estado es REACTIVO — cambiar la variable actualiza el DOM automáticamente
-
-        La diferencia: 50 líneas de JS vanilla = 5 atributos de Alpine.
+        Header: ahora mas compacto para dejar espacio a la sidebar.
+        Incluye el boton hamburguesa para colapsar/expandir.
     -->
-    <script defer src="js/alpine.min.js"></script>
-</head>
-<body class="font-sans bg-bg text-text min-h-screen flex flex-col leading-relaxed antialiased">
-
-    <header class="bg-linear-to-br from-primary to-primary-dark text-white py-6 md:py-8">
-        <div class="w-full max-w-4xl mx-auto px-4 md:px-8">
-            <div class="flex flex-col md:flex-row md:justify-between items-center gap-2 md:gap-0">
-                <h1 class="text-xl md:text-3xl font-extrabold tracking-tight"><?= $appName ?></h1>
-                <!--
-                    Dark mode con Alpine:
-
-                    ANTES (JS vanilla — 50+ líneas en app.js):
-                      var themeToggle = document.getElementById('themeToggle');
-                      var currentTheme = localStorage.getItem('theme') || 'light';
-                      function applyTheme(theme) {
-                          document.documentElement.setAttribute('data-theme', theme);
-                      }
-                      themeToggle.addEventListener('click', function() { ... });
-
-                    DESPUÉS (Alpine — inline en el HTML):
-                      x-data="{ dark: localStorage.getItem('theme') === 'dark' }"
-                      @click="dark = !dark; ..."
-
-                    x-data: define un objeto reactivo. Es el "estado" del componente.
-                    @click: shorthand de x-on:click — ejecuta código al hacer click.
-                    x-text: actualiza el textContent del elemento reactivamente.
-                -->
-                <div class="flex items-center gap-3 text-sm"
-                     x-data="{
-                         dark: localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches),
-                         toggle() {
-                             this.dark = !this.dark;
-                             localStorage.setItem('theme', this.dark ? 'dark' : 'light');
-                             document.documentElement.setAttribute('data-theme', this.dark ? 'dark' : '');
-                             if (!this.dark) document.documentElement.removeAttribute('data-theme');
-                         }
-                     }"
-                     x-init="if (dark) document.documentElement.setAttribute('data-theme', 'dark')"
-                >
+    <header class="bg-linear-to-br from-primary to-primary-dark text-white py-3 md:py-4">
+        <div class="w-full mx-auto px-4 md:px-8">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
                     <!--
-                        @click="toggle()": al hacer click, ejecuta el método toggle.
-                        x-text: cambia el emoji según el estado.
+                        Boton hamburguesa: colapsa/expande la sidebar.
 
-                        ANTES: themeIcon.textContent = theme === 'dark' ? '🌙' : '☀️';
-                        DESPUÉS: x-text="dark ? '🌙' : '☀️'"
+                        ¿Por que un boton hamburguesa?
+                        Es el patron universal para "toggle de navegacion".
+                        Tres lineas horizontales (☰) → todo el mundo lo reconoce.
+
+                        hidden md:flex: solo visible en desktop.
+                        En mobile la sidebar se oculta completamente (commit 32).
                     -->
-                    <button @click="toggle()"
+                    <button @click="toggleSidebar()"
+                            class="hidden md:flex items-center justify-center w-8 h-8 rounded hover:bg-white/15 transition-colors text-white bg-transparent border-none cursor-pointer"
+                            aria-label="Toggle sidebar">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
+                        </svg>
+                    </button>
+                    <h1 class="text-lg md:text-xl font-extrabold tracking-tight"><?= $appName ?></h1>
+                </div>
+                <div class="flex items-center gap-3 text-sm">
+                    <button @click="toggleDark()"
                             class="flex items-center gap-2 text-sm bg-transparent border-none text-white cursor-pointer px-2 py-1 rounded hover:bg-white/15 transition-colors"
                             aria-label="Cambiar tema">
                         <span x-text="dark ? '&#127769;' : '&#9728;&#65039;'">&#9728;&#65039;</span>
                     </button>
-                    <span>Hola, <?= $_SESSION['user_name'] ?? 'Usuario' ?></span>
-                    <a href="?action=logout" class="bg-white/20 border border-white/40 text-white text-xs font-semibold px-3 py-1.5 rounded hover:bg-white/30 transition-colors no-underline">Cerrar sesion</a>
+                    <span class="hidden sm:inline">Hola, <?= $_SESSION['user_name'] ?? 'Usuario' ?></span>
+                    <a href="?action=logout" class="bg-white/20 border border-white/40 text-white text-xs font-semibold px-3 py-1.5 rounded hover:bg-white/30 transition-colors no-underline">Salir</a>
                 </div>
             </div>
-            <p class="text-base opacity-80 text-center md:text-left mt-1"><?= $appSubtitle ?></p>
         </div>
     </header>
 
-    <!--
-        Notificaciones Toast con Alpine.
-
-        ¿Qué es un toast?
-        Un mensaje temporal que aparece en una esquina de la pantalla
-        y desaparece solo despues de unos segundos. Ejemplos:
-          "Tarea creada correctamente" (verde)
-          "Tarea eliminada" (rojo)
-          "Cambios guardados" (azul)
-
-        ANTES (sin toasts):
-          - El usuario creaba una tarea → redireccion → ¿funciono? no hay feedback
-          - El unico feedback era ver la tarea en la lista
-
-        DESPUÉS (con toasts):
-          - "Tarea creada correctamente" aparece arriba por 3 segundos
-          - El usuario sabe que la accion fue exitosa sin buscar en la lista
-
-        ¿Como funciona?
-          1. PHP guarda un mensaje en $_SESSION['flash'] antes de redirigir
-          2. El layout lee $_SESSION['flash'] y lo pone en x-data
-          3. Alpine muestra el toast con x-show y x-transition
-          4. setTimeout lo oculta automaticamente despues de 3 segundos
-
-        x-init: ejecuta codigo cuando el componente se inicializa.
-          Aqui lo usamos para el auto-dismiss (desaparecer solo).
-    -->
+    <!-- Toast de notificaciones -->
     <?php
-    // Leer y limpiar el mensaje flash de la sesion
     $flashMessage = $_SESSION['flash_message'] ?? null;
     $flashType = $_SESSION['flash_type'] ?? 'success';
     unset($_SESSION['flash_message'], $_SESSION['flash_type']);
@@ -183,19 +185,157 @@
     </div>
     <?php endif; ?>
 
-    <main class="w-full max-w-4xl mx-auto px-4 md:px-8 flex-1 py-6 md:py-8 flex flex-col gap-6">
-        <?php require $viewPath; ?>
-    </main>
+    <!--
+        Layout de dos columnas: sidebar + contenido.
 
-    <footer class="bg-surface border-t border-border py-5 text-center text-sm text-text-light">
+        flex-1: toma todo el espacio vertical restante (empuja el footer abajo).
+        flex: los hijos (sidebar + main) se colocan en fila.
+
+        En mobile (< md): la sidebar se oculta con hidden md:flex.
+        El contenido ocupa el 100%.
+    -->
+    <div class="flex-1 flex">
+
+        <!--
+            Sidebar colapsable.
+
+            ¿Como funciona la transicion de ancho?
+            - transition-all duration-300: CSS transiciona TODAS las propiedades en 300ms
+            - El ancho cambia entre w-60 (240px) y w-16 (64px)
+            - El texto tiene overflow-hidden + whitespace-nowrap para que no salte de linea
+            - opacity-100/opacity-0 hace fade in/out del texto
+
+            ¿Por que no usamos x-show para la sidebar?
+            Porque queremos que se COLAPSE (se haga mas estrecha), no que DESAPAREZCA.
+            x-show agrega display:none — la sidebar se va completamente.
+            Con :class cambiamos el ancho y el contenido se adapta.
+
+            Anatomia de un item de navegacion:
+            ┌──────────────────────────┐
+            │  [icono]  Texto del item │  ← expandida
+            └──────────────────────────┘
+            ┌────────┐
+            │ [icono] │  ← colapsada (texto oculto)
+            └────────┘
+        -->
+        <aside class="sidebar-collapsible hidden md:flex flex-col bg-surface border-r border-border transition-all duration-300 shrink-0"
+               :class="sidebarOpen ? 'w-60' : 'w-16'"
+
+            <!-- Navegacion principal -->
+            <nav class="flex-1 py-4 flex flex-col gap-1 px-2">
+                <!--
+                    Cada item de navegacion:
+                    - flex items-center gap-3: icono + texto en linea
+                    - El texto se oculta con overflow-hidden cuando colapsada
+                    - :class condicional resalta el item activo con bg-primary-light
+
+                    Los iconos son SVG inline (Heroicons).
+                    Podriamos usar una libreria de iconos, pero SVG inline:
+                    - No necesita dependencias externas
+                    - Se puede estilizar con CSS (currentColor)
+                    - Es mas rapido (no hay peticion HTTP adicional)
+                -->
+
+                <!-- Dashboard / Inicio -->
+                <a href="?action=index"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors no-underline
+                          <?= $currentAction === 'index' ? 'bg-primary-light text-primary' : 'text-text-light hover:bg-bg hover:text-text' ?>"
+                   :class="!sidebarOpen && 'justify-center'"
+                   title="Dashboard">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"/>
+                    </svg>
+                    <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+                          :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">
+                        Dashboard
+                    </span>
+                </a>
+
+                <!-- Nueva tarea -->
+                <a href="?action=create"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors no-underline
+                          <?= $currentAction === 'create' ? 'bg-primary-light text-primary' : 'text-text-light hover:bg-bg hover:text-text' ?>"
+                   :class="!sidebarOpen && 'justify-center'"
+                   title="Nueva tarea">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                    </svg>
+                    <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+                          :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">
+                        Nueva tarea
+                    </span>
+                </a>
+
+                <!-- Separador -->
+                <div class="border-t border-border my-2"></div>
+
+                <!-- Filtros rapidos (enlaces que van al dashboard con filtro) -->
+                <a href="?action=index&filter=pending"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors no-underline text-text-light hover:bg-bg hover:text-text"
+                   :class="!sidebarOpen && 'justify-center'"
+                   title="Pendientes">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 text-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                    </svg>
+                    <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+                          :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">
+                        Pendientes
+                    </span>
+                </a>
+
+                <a href="?action=index&filter=completed"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors no-underline text-text-light hover:bg-bg hover:text-text"
+                   :class="!sidebarOpen && 'justify-center'"
+                   title="Completadas">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                    </svg>
+                    <span class="whitespace-nowrap overflow-hidden transition-all duration-300"
+                          :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">
+                        Completadas
+                    </span>
+                </a>
+            </nav>
+
+            <!-- Pie de sidebar: info del usuario -->
+            <div class="border-t border-border p-3">
+                <div class="flex items-center gap-3"
+                     :class="!sidebarOpen && 'justify-center'">
+                    <!--
+                        Avatar: circulo con la inicial del nombre.
+                        En una app real usarias una imagen de perfil.
+                    -->
+                    <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold shrink-0">
+                        <?= strtoupper(substr($_SESSION['user_name'] ?? 'U', 0, 1)) ?>
+                    </div>
+                    <div class="whitespace-nowrap overflow-hidden transition-all duration-300"
+                         :class="sidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0'">
+                        <p class="text-sm font-medium text-text leading-tight"><?= $_SESSION['user_name'] ?? 'Usuario' ?></p>
+                        <a href="?action=logout" class="text-xs text-text-light hover:text-danger transition-colors no-underline">Cerrar sesion</a>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!--
+            Contenido principal.
+            flex-1: toma todo el espacio restante (despues de la sidebar).
+            overflow-y-auto: scroll independiente del sidebar.
+            Cuando la sidebar se colapsa, el contenido se expande automaticamente.
+        -->
+        <div class="flex-1 overflow-y-auto">
+            <main class="w-full max-w-4xl mx-auto px-4 md:px-8 py-6 md:py-8 flex flex-col gap-6">
+                <?php require $viewPath; ?>
+            </main>
+        </div>
+    </div>
+
+    <footer class="bg-surface border-t border-border py-4 text-center text-sm text-text-light">
         <div class="w-full max-w-4xl mx-auto px-4">
             <p>&copy; <?= $currentYear ?> <?= $appName ?> — Curso PHP 8.5</p>
         </div>
     </footer>
 
-    <!-- app.js mantiene funcionalidades que aún no migramos a Alpine:
-         animaciones stagger, swipe, pull-to-refresh, ResizeObserver, sort.
-         En el commit 29 migraremos más cosas. -->
     <script src="js/app.js"></script>
 </body>
 </html>
