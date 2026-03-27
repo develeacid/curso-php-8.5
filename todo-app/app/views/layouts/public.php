@@ -31,7 +31,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $pageTitle ?? $appName ?></title>
-    <link rel="stylesheet" href="css/tailwind.css">
+    <?php require_once dirname(__DIR__, 3) . '/includes/vite.php'; ?>
+    <?= vite('src/js/main.js') ?>
 </head>
 <body class="font-sans bg-bg text-text min-h-screen flex flex-col leading-relaxed antialiased">
 

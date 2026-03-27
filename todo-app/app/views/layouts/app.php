@@ -48,8 +48,32 @@ $currentAction = $_GET['action'] ?? 'index';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $pageTitle ?? $appName ?></title>
-    <link rel="stylesheet" href="css/tailwind.css">
-    <script defer src="js/alpine.min.js"></script>
+    <?php
+    /*
+     * Commit 35 — Vite reemplaza los tags estaticos:
+     *
+     * ANTES (archivos estaticos):
+     *   <link rel="stylesheet" href="css/tailwind.css">
+     *   <script defer src="js/alpine.min.js"></script>
+     *   <script src="js/app.js"></script>  (al final del body)
+     *
+     * DESPUES (Vite):
+     *   vite('src/js/main.js')
+     *   → En desarrollo: conecta al servidor Vite con HMR
+     *   → En produccion: carga assets optimizados con hash
+     *
+     * Un solo helper reemplaza 3 tags. Y ademas obtienes:
+     * - HMR: cambios CSS/JS sin recargar la pagina
+     * - Cache-busting: hashes automaticos en produccion
+     * - Tree-shaking: solo el codigo que usas
+     *
+     * IMPORTANTE: los comentarios HTML (<!-- -->) NO protegen codigo PHP.
+     * <?= vite() ?> dentro de un <!-- --> se ejecuta igual.
+     * Para comentar codigo PHP, usa comentarios PHP: /* o //
+     */
+    require_once dirname(__DIR__, 3) . '/includes/vite.php';
+    ?>
+    <?= vite('src/js/main.js') ?>
     <style>[x-cloak] { display: none !important; }</style>
     <script>
         if (localStorage.getItem('theme') === 'dark' ||
@@ -471,6 +495,6 @@ $currentAction = $_GET['action'] ?? 'index';
         </div>
     </footer>
 
-    <script src="js/app.js"></script>
+    <!-- app.js ahora se importa desde src/js/main.js via Vite -->
 </body>
 </html>

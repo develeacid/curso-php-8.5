@@ -6,8 +6,11 @@
 #   3. Contiene binarios específicos del SO (no son portables)
 node_modules/
 
-# CSS generado por Tailwind
-# Este archivo se genera con 'npm run css:build'.
-# No lo subimos porque se puede regenerar a partir del source (src/css/app.css).
-# En producción, el build genera este archivo automáticamente.
+# CSS generado por Tailwind CLI (legacy, antes de Vite)
+# Se genera con 'npm run css:build'. Ahora Vite se encarga.
 public/css/tailwind.css
+
+# Build de Vite (produccion)
+# Generado con 'npm run build'. Contiene JS/CSS optimizados con hash.
+# No se sube a git porque se regenera a partir del source (src/).
+public/build/
