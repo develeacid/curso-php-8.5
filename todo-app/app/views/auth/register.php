@@ -24,48 +24,48 @@
 <form method="POST" action="?action=register" class="flex flex-col gap-4">
     <?= csrfField() ?>
     <div class="flex flex-col gap-1">
-        <label for="name" class="text-sm font-semibold text-text">Nombre</label>
+        <label for="name" class="form-label">Nombre</label>
         <input
             type="text"
             id="name"
             name="name"
-            class="px-3 py-2.5 border border-border rounded bg-bg text-text text-base font-sans focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+            class="form-input"
             placeholder="Tu nombre..."
             value="<?= $name ?>"
             required
         >
     </div>
     <div class="flex flex-col gap-1">
-        <label for="email" class="text-sm font-semibold text-text">Email</label>
+        <label for="email" class="form-label">Email</label>
         <input
             type="email"
             id="email"
             name="email"
-            class="px-3 py-2.5 border border-border rounded bg-bg text-text text-base font-sans focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+            class="form-input"
             placeholder="tu@email.com"
             value="<?= $email ?>"
             required
         >
     </div>
     <div class="flex flex-col gap-1">
-        <label for="password" class="text-sm font-semibold text-text">Contrasena</label>
+        <label for="password" class="form-label">Contrasena</label>
         <input
             type="password"
             id="password"
             name="password"
-            class="px-3 py-2.5 border border-border rounded bg-bg text-text text-base font-sans focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+            class="form-input"
             placeholder="Minimo 6 caracteres..."
             required
             minlength="6"
         >
     </div>
     <div class="flex flex-col gap-1">
-        <label for="password_confirm" class="text-sm font-semibold text-text">Confirmar contrasena</label>
+        <label for="password_confirm" class="form-label">Confirmar contrasena</label>
         <input
             type="password"
             id="password_confirm"
             name="password_confirm"
-            class="px-3 py-2.5 border border-border rounded bg-bg text-text text-base font-sans focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+            class="form-input"
             placeholder="Repite la contrasena..."
             required
         >

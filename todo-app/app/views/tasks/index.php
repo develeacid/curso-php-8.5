@@ -2,31 +2,25 @@
 /**
  * Vista: listado de tareas (dashboard).
  *
- * Commit 29 — Refactor a Alpine.js
+ * Commit 34 — Tailwind theme avanzado
  *
- * Nuevos conceptos Alpine en este commit:
+ * Nuevos conceptos en este commit:
  *
- *   x-model: two-way binding (ya lo usamos para busqueda)
- *   x-show + x-transition: modal de confirmacion (reemplaza confirm() nativo)
- *   $refs: referencias a elementos del DOM (como document.getElementById)
- *   setTimeout + $nextTick: control de timing para animaciones
+ *   @plugin: plugin custom que anade componentes y variantes
+ *   badge / badge-success: componentes del plugin para etiquetas
+ *   form-input / form-label: componentes del plugin para formularios
+ *   tw-btn-secondary / tw-btn-danger: botones centralizados con @apply
+ *   scrollbar-thin: utilidad del plugin para scrollbars estilizadas
  *
- * ¿Qué migró de JS vanilla a Alpine?
- *   - Ordenamiento de tareas → @click + sort method en x-data
- *   - Confirmación de eliminar → modal Alpine (no más confirm() del navegador)
+ * ¿Que cambio respecto a commits anteriores?
+ *   - Badges: de 90+ caracteres inline a "badge badge-success" (plugin)
+ *   - Inputs: de 10+ utilidades a "form-input" (plugin)
+ *   - Labels: de 3 utilidades a "form-label" (plugin)
+ *   - Botones: tw-btn-secondary y tw-btn-danger centralizados
  *
- * Comparación: confirm() nativo vs modal Alpine
- *
- *   ANTES (confirm() del navegador):
- *     onclick="return confirm('¿Eliminar?')"
- *     - Feo, no se puede estilizar, bloquea el hilo
- *     - El diseño depende del navegador/SO
- *
- *   DESPUÉS (modal Alpine):
- *     @click="openDeleteModal(id)" + x-show="showDeleteModal"
- *     - Diseño personalizado con Tailwind
- *     - Animaciones con x-transition
- *     - Focus trap para accesibilidad
+ * El principio: DRY (Don't Repeat Yourself)
+ *   Si un patron se repite 3+ veces, extraelo a un componente.
+ *   Mejor en un plugin que en @apply si tiene variaciones.
  *
  * Variables disponibles:
  *   $tasks, $totalTasks, $completedTasks, $pendingTasks
@@ -147,10 +141,27 @@
     <!-- Toolbar: busqueda + filtros -->
     <section class="flex flex-col gap-2">
         <div>
+            <!--
+                Input de busqueda con form-input del plugin (Commit 34).
+
+                ANTES (10 utilidades inline):
+                  class="w-full px-3 py-2.5 border border-border rounded
+                         bg-surface text-text text-base font-sans
+                         focus:outline-none focus:border-primary
+                         focus:ring-2 focus:ring-primary/15 transition-colors"
+
+                DESPUES (1 componente del plugin):
+                  class="form-input"
+
+                form-input centraliza: padding, borde, fondo, color, tipografia,
+                focus ring, placeholder y transiciones.
+                Si quieres cambiar el estilo de TODOS los inputs,
+                editas el plugin una sola vez.
+            -->
             <input
                 type="text"
                 x-model="search"
-                class="w-full px-3 py-2.5 border border-border rounded bg-surface text-text text-base font-sans focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+                class="form-input"
                 placeholder="Buscar tareas..."
             >
         </div>
@@ -296,14 +307,36 @@
                 <p class="task-item__description text-sm text-text-light mb-1<?php if ($task['completed']): ?> line-through opacity-60<?php endif; ?>"><?= $task['description'] ?></p>
                 <div class="flex items-center gap-2 flex-wrap">
                     <span class="text-xs text-text-light opacity-70"><?= $task['created_at'] ?></span>
+                    <!--
+                        Badges del plugin custom (Commit 34).
+
+                        ANTES (inline — 90+ caracteres por badge):
+                          <span class="inline-flex items-center gap-1 px-2.5 py-0.5
+                                       rounded-full text-xs font-semibold
+                                       bg-success-light text-green-800">
+
+                        DESPUES (plugin — semantico y reutilizable):
+                          <span class="badge badge-success">
+
+                        El plugin define la familia completa:
+                          badge       → estructura base (inline-flex, rounded, font)
+                          badge-success → colores de exito (fondo verde claro, texto verde)
+                          badge-warning → colores de aviso (fondo amarillo, texto ambar)
+                          badge-dot   → el puntito de color dentro del badge
+
+                        ¿Ventajas?
+                        1. Menos codigo en el HTML (legibilidad)
+                        2. Un solo lugar para cambiar el estilo (mantenibilidad)
+                        3. Dark mode automatico (el plugin usa tokens del @theme)
+                    -->
                     <?php if ($task['completed']): ?>
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success-light text-green-800">
-                        <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                    <span class="badge badge-success">
+                        <span class="badge-dot bg-success"></span>
                         Completada
                     </span>
                     <?php else: ?>
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning-light text-amber-800">
-                        <span class="w-1.5 h-1.5 rounded-full bg-warning"></span>
+                    <span class="badge badge-warning">
+                        <span class="badge-dot bg-warning"></span>
                         Pendiente
                     </span>
                     <?php endif; ?>
@@ -409,13 +442,17 @@
                   - Cancelar: cierra el modal, no hace nada
                   - Eliminar: envia el formulario de la tarea seleccionada
             -->
+            <!--
+                Botones con componentes @apply (Commit 34).
+                tw-btn-secondary y tw-btn-danger centralizan los estilos.
+            -->
             <div class="flex gap-2 justify-end">
                 <button @click="closeDeleteModal()"
-                        class="px-4 py-2 rounded text-sm font-semibold bg-bg text-text border border-border hover:bg-border transition-colors cursor-pointer">
+                        class="tw-btn-secondary">
                     Cancelar
                 </button>
                 <button @click="confirmDelete()"
-                        class="px-4 py-2 rounded text-sm font-semibold bg-danger text-white hover:bg-red-600 transition-colors cursor-pointer border-none">
+                        class="tw-btn-danger">
                     Eliminar
                 </button>
             </div>
@@ -514,25 +551,32 @@
             </div>
             <form method="POST" action="?action=create" class="flex flex-col gap-4">
                 <?= csrfField() ?>
+                <!--
+                    Formulario con form-input y form-label del plugin.
+
+                    ANTES: cada input tenia 10+ utilidades repetidas.
+                    DESPUES: form-input centraliza el estilo,
+                    form-textarea agrega resize y min-height.
+                -->
                 <div class="flex flex-col gap-1">
-                    <label for="quick-title" class="text-sm font-semibold text-text">Titulo</label>
+                    <label for="quick-title" class="form-label">Titulo</label>
                     <input
                         type="text"
                         id="quick-title"
                         name="title"
                         x-model="quickTitle"
-                        class="px-3 py-2.5 border border-border rounded bg-bg text-text text-base font-sans focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+                        class="form-input"
                         placeholder="¿Que necesitas hacer?"
                         required
                     >
                 </div>
                 <div class="flex flex-col gap-1">
-                    <label for="quick-desc" class="text-sm font-semibold text-text">Descripcion <span class="font-normal text-text-light">(opcional)</span></label>
+                    <label for="quick-desc" class="form-label">Descripcion <span class="font-normal text-text-light">(opcional)</span></label>
                     <textarea
                         id="quick-desc"
                         name="description"
                         x-model="quickDescription"
-                        class="px-3 py-2.5 border border-border rounded bg-bg text-text text-base font-sans resize-y min-h-15 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+                        class="form-input form-textarea"
                         placeholder="Detalles adicionales..."
                         rows="2"
                     ></textarea>
@@ -541,7 +585,7 @@
                     <a href="?action=create" class="text-xs text-text-light hover:text-primary transition-colors no-underline">Formulario completo →</a>
                     <div class="flex gap-2">
                         <button type="button" @click="showQuickCreate = false"
-                                class="px-4 py-2 rounded text-sm font-semibold bg-bg text-text border border-border hover:bg-border transition-colors cursor-pointer">
+                                class="tw-btn-secondary">
                             Cancelar
                         </button>
                         <button type="submit"

@@ -9,6 +9,7 @@
   },
   "keywords": ["php", "todo", "tailwindcss", "curso"],
   "author": "",
+  "type": "module",
   "license": "ISC",
   "devDependencies": {
     "@tailwindcss/cli": "^4.2.2",

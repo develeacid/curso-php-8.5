@@ -43,24 +43,24 @@
 <form method="POST" action="?action=login" class="flex flex-col gap-4">
     <?= csrfField() ?>
     <div class="flex flex-col gap-1">
-        <label for="email" class="text-sm font-semibold text-text">Email</label>
+        <label for="email" class="form-label">Email</label>
         <input
             type="email"
             id="email"
             name="email"
-            class="px-3 py-2.5 border border-border rounded bg-bg text-text text-base font-sans focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+            class="form-input"
             placeholder="tu@email.com"
             value="<?= $email ?>"
             required
         >
     </div>
     <div class="flex flex-col gap-1">
-        <label for="password" class="text-sm font-semibold text-text">Contrasena</label>
+        <label for="password" class="form-label">Contrasena</label>
         <input
             type="password"
             id="password"
             name="password"
-            class="px-3 py-2.5 border border-border rounded bg-bg text-text text-base font-sans focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+            class="form-input"
             placeholder="Tu contrasena..."
             required
         >

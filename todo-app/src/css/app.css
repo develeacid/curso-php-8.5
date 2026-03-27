@@ -5,25 +5,33 @@
    en public/css/tailwind.css. Nunca editas el archivo de salida.
 
    Flujo del build:
-     src/css/app.css  →  Tailwind CLI  →  public/css/tailwind.css
-     (tú editas esto)    (procesa)        (el navegador carga esto)
+     src/css/app.css  ->  Tailwind CLI  ->  public/css/tailwind.css
+     (tu editas esto)    (procesa)        (el navegador carga esto)
 
-   ¿Por qué un paso de build?
+   ¿Por que un paso de build?
    1. Tailwind genera MILES de clases utility (flex, p-4, text-red-500...)
-   2. Pero solo incluye en el output las que TÚ usas en tu HTML
-   3. El CLI escanea tus archivos .php/.html, detecta qué clases usas,
+   2. Pero solo incluye en el output las que TU usas en tu HTML
+   3. El CLI escanea tus archivos .php/.html, detecta que clases usas,
       y genera un CSS optimizado con SOLO esas clases
-   4. Resultado: un CSS final muy pequeño (~10-30KB vs ~3MB si incluyera todo)
+   4. Resultado: un CSS final muy pequeno (~10-30KB vs ~3MB si incluyera todo)
 
    Comandos:
-     npm run css:build  →  genera el CSS una vez (para producción)
-     npm run css:watch  →  regenera automáticamente al guardar (para desarrollo)
-     npm run dev        →  alias de css:watch
+     npm run css:build  ->  genera el CSS una vez (para produccion)
+     npm run css:watch  ->  regenera automaticamente al guardar (para desarrollo)
+     npm run dev        ->  alias de css:watch
 
    Tailwind v4 vs v3:
-   En v3, la configuración iba en tailwind.config.js (JavaScript).
-   En v4, la configuración va AQUÍ MISMO en CSS con @theme.
-   Esto es más intuitivo: configuras CSS con CSS, no con JS.
+   En v3, la configuracion iba en tailwind.config.js (JavaScript).
+   En v4, la configuracion va AQUI MISMO en CSS con @theme.
+   Esto es mas intuitivo: configuras CSS con CSS, no con JS.
+
+   Commit 34 — Tailwind theme avanzado:
+   Este commit expande el sistema de diseno de la app.
+   Nuevos conceptos:
+     - @theme completo: tokens de espaciado, tipografia, animaciones
+     - @plugin: plugin custom que anade variantes y componentes
+     - @custom-variant: variantes para estados de tarea
+     - Design tokens como fuente unica de verdad
    ============================================ */
 
 /* @import "tailwindcss" carga el framework completo:
@@ -40,87 +48,374 @@
 @import "tailwindcss";
 
 /* ============================================
-   @theme — Design Tokens personalizados
+   @plugin — Plugin custom de Tailwind
    ============================================
-   @theme define los valores de diseño de TU proyecto.
+   En Tailwind v4, los plugins se cargan con @plugin.
+   Es el equivalente a plugins: [require('./plugin')] en v3.
+
+   Nuestro plugin (todo-plugin.js) anade:
+   - Variantes: task-completed:, task-pending:, sidebar-open:, sidebar-closed:
+   - Componentes: badge, badge-success, form-input, nav-link
+   - Utilidades: scrollbar-thin, focus-ring, text-truncate
+   - Utilidades dinamicas: stagger-{value}, animate-duration-{value}
+
+   ¿Por que un plugin y no solo @apply?
+   - Un plugin puede crear FAMILIAS de clases (badge + badge-success + badge-sm)
+   - Puede generar utilidades con valores arbitrarios (stagger-[150ms])
+   - Puede crear variantes CSS personalizadas
+   - Se puede reutilizar entre proyectos (es un archivo JS independiente)
+   ============================================ */
+@plugin "./plugins/todo-plugin.js";
+
+/* ============================================
+   @theme — Design Tokens completos
+   ============================================
+   @theme define los valores de diseno de TU proyecto.
    Es el equivalente al bloque theme.extend en tailwind.config.js de v3.
 
-   Lo que defines aquí se convierte en clases utility automáticamente:
-     --color-primary: #6366f1  →  bg-primary, text-primary, border-primary
-     --font-size-xl: 1.875rem  →  text-xl
+   Lo que defines aqui se convierte en clases utility automaticamente:
+     --color-primary: #6366f1  ->  bg-primary, text-primary, border-primary
+     --font-size-xl: 1.875rem  ->  text-xl
 
-   Usamos los mismos tokens que nuestro BRANDING.md para mantener
-   consistencia entre el CSS manual (style.css) y Tailwind.
+   Commit 34: Expandimos el @theme para ser la FUENTE UNICA DE VERDAD
+   de todo el sistema de diseno. Antes, los tokens estaban dispersos
+   entre style.css, app.css y las vistas. Ahora TODO sale de aqui.
+
+   ¿Que es una "fuente unica de verdad" (single source of truth)?
+   Un solo lugar donde se define un valor, y todos los demas lo REFERENCIAN.
+   Si quieres cambiar el color primario, lo cambias AQUI y se actualiza
+   en toda la app: botones, badges, links, focus rings, todo.
+
+   Esto es un "design token system" — el mismo concepto que usan
+   empresas como Shopify (Polaris), GitHub (Primer), o Google (Material).
    ============================================ */
 @theme {
-    /* -- Colores del branding --
-       En Tailwind v4, los colores se definen como --color-nombre.
-       Automáticamente genera: bg-primary, text-primary, border-primary,
-       ring-primary, etc. para cada color definido. */
+    /* ============================================
+       COLORES — Paleta semantica
+       ============================================
+       Colores "semanticos" = nombrados por su FUNCION, no su tono.
+       "primary" es mejor que "indigo" porque si cambias a azul,
+       no tienes que renombrar 200 clases.
+
+       Cada color tiene 3 variantes:
+         base:  el color principal (botones, iconos, texto activo)
+         dark:  hover/active states (un tono mas oscuro)
+         light: backgrounds sutiles (badges, highlights, focus rings)
+
+       En Tailwind v4, --color-nombre genera automaticamente:
+         bg-nombre, text-nombre, border-nombre, ring-nombre, etc.
+    */
     --color-primary: #6366f1;
     --color-primary-dark: #4f46e5;
     --color-primary-light: #e0e7ff;
 
     --color-success: #10b981;
+    --color-success-dark: #059669;
     --color-success-light: #d1fae5;
     --color-warning: #f59e0b;
+    --color-warning-dark: #d97706;
     --color-warning-light: #fef3c7;
     --color-danger: #ef4444;
+    --color-danger-dark: #dc2626;
     --color-danger-light: #fee2e2;
 
+    /* Colores de superficie: fondos, bordes, texto
+       Separar "bg" de "surface" permite tener:
+         bg:      fondo de la pagina completa
+         surface: fondo de cards, modales, sidebars (un nivel "encima")
+    */
     --color-bg: #f8fafc;
     --color-surface: #ffffff;
     --color-text: #0f172a;
     --color-text-light: #64748b;
     --color-border: #e2e8f0;
 
-    /* -- Tipografía --
-       --font-family-* genera la clase font-sans, font-mono, etc.
-       --font-size-* genera las clases text-xs, text-sm, text-base, etc. */
-    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    /* Overlays — fondos semitransparentes para modales y backdrops */
+    --color-overlay: rgba(0, 0, 0, 0.5);
+    --color-overlay-light: rgba(0, 0, 0, 0.2);
 
-    /* -- Bordes redondeados --
-       --radius-* genera rounded-sm, rounded, rounded-lg, etc. */
+    /* ============================================
+       TIPOGRAFIA — Fuentes y escala de texto
+       ============================================
+       --font-family-* genera la clase font-sans, font-mono.
+       Definimos dos familias: sans para texto, mono para codigo.
+
+       ¿Por que Inter?
+       - Disenada para pantallas (no para imprimir)
+       - Legible en tamanos pequenos
+       - Incluye variantes de peso (300-900)
+       - Usada por Vercel, Linear, Notion...
+    */
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+    /* ============================================
+       SPACING — Escala de espaciado custom
+       ============================================
+       Tailwind ya tiene una escala de spacing (p-1 = 0.25rem, p-2 = 0.5rem...),
+       pero podemos agregar valores personalizados para nuestro diseno.
+
+       --spacing-* agrega valores a la escala existente.
+       Ejemplo: --spacing-18: 4.5rem -> p-18, m-18, gap-18, w-18, h-18
+
+       Estos valores complementan la escala de Tailwind, NO la reemplazan.
+       Todos los valores de Tailwind (p-4, m-8, etc.) siguen funcionando.
+    */
+    --spacing-4\.5: 1.125rem;
+    --spacing-13: 3.25rem;
+    --spacing-15: 3.75rem;
+    --spacing-18: 4.5rem;
+    --spacing-22: 5.5rem;
+    --spacing-30: 7.5rem;
+    --spacing-sidebar: 15rem;
+    --spacing-sidebar-collapsed: 4rem;
+
+    /* ============================================
+       BORDES REDONDEADOS
+       ============================================
+       --radius-* genera rounded-sm, rounded, rounded-lg, etc.
+       Definimos una escala consistente para todo el proyecto.
+    */
+    --radius-xs: 4px;
     --radius-sm: 6px;
     --radius: 8px;
     --radius-lg: 12px;
+    --radius-xl: 16px;
     --radius-full: 9999px;
 
-    /* -- Sombras --
-       --shadow-* genera shadow-sm, shadow, shadow-md, shadow-lg. */
+    /* ============================================
+       SOMBRAS — Escala de elevacion
+       ============================================
+       Las sombras indican "elevacion": que tan "arriba" esta un elemento.
+       Mas sombra = mas elevacion = mas importancia visual.
+
+       Escala de nuestra app:
+         sm:  elementos sutiles (cards en reposo)
+         base: elementos con ligera elevacion (cards hover)
+         md:  elementos prominentes (dropdowns abiertos)
+         lg:  elementos flotantes (modales, FABs)
+         xl:  elementos muy elevados (overlays, popovers)
+    */
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.03);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06);
     --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07), 0 2px 4px rgba(0, 0, 0, 0.06);
     --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1), 0 4px 6px rgba(0, 0, 0, 0.05);
+    --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.1), 0 8px 10px rgba(0, 0, 0, 0.04);
+
+    /* ============================================
+       ANIMACIONES — Tokens de movimiento
+       ============================================
+       Definir animaciones en el @theme tiene dos ventajas:
+       1. Se usan como utilidades: animate-slide-in-up, animate-shimmer
+       2. Son la fuente unica de verdad para tiempos y curvas
+
+       --animate-* genera clases animate-nombre automaticamente.
+       Cada animacion referencia un @keyframes definido mas abajo.
+
+       ¿Por que definirlas aqui y no directamente en las clases?
+       Porque asi puedes COMBINAR con otras utilidades:
+         class="animate-slide-in-up animate-duration-200 stagger-100"
+       La animacion, su duracion y su delay son independientes.
+    */
+    --animate-slide-in-up: slideInUp 300ms ease-out backwards;
+    --animate-slide-in-down: slideInDown 300ms ease-out backwards;
+    --animate-scale-in: scaleIn 300ms ease-out backwards;
+    --animate-fade-in: fadeIn 200ms ease-out backwards;
+    --animate-fade-out: fadeOut 150ms ease-in forwards;
+    --animate-shimmer: shimmer 1.5s ease-in-out infinite;
+    --animate-bounce-in: bounceIn 400ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    --animate-spin: spin 1s linear infinite;
+
+    /* ============================================
+       TRANSICIONES — Duraciones y curvas reutilizables
+       ============================================
+       --transition-timing-function-* genera ease-nombre.
+       Curvas custom para transiciones con "personalidad".
+
+       ¿Que es una curva de easing?
+       Define COMO progresa una animacion en el tiempo.
+       - linear: velocidad constante (aburrido, robotico)
+       - ease-out: empieza rapido, termina lento (natural, como una pelota)
+       - bounce: sobrepasa y vuelve (energetico, divertido)
+       - snappy: muy rapido al inicio, suave al final (moderno, responsive)
+
+       cubic-bezier(x1, y1, x2, y2) define la curva con 4 puntos.
+       Herramienta para visualizarlas: cubic-bezier.com
+    */
+    --transition-timing-function-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --transition-timing-function-snappy: cubic-bezier(0.2, 0, 0, 1);
+    --transition-timing-function-gentle: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/*
-  @source — Indicar qué archivos escanear
+/* ============================================
+   @custom-variant — Variantes CSS puras
+   ============================================
+   Ademas de las variantes del plugin (JS), podemos crear
+   variantes directamente en CSS con @custom-variant.
 
-  Tailwind necesita saber dónde buscar las clases que usas.
+   ¿Cual es la diferencia?
+   - @plugin addVariant(): para variantes con logica compleja (JS)
+   - @custom-variant: para variantes simples basadas en selectores (CSS)
+
+   Ambas se usan igual en el HTML: variante:utilidad.
+   @custom-variant es mas sencilla cuando solo necesitas un selector.
+   ============================================ */
+
+/* Variante: hocus — hover O focus (util para accesibilidad)
+   En vez de escribir hover:bg-primary focus:bg-primary,
+   escribes hocus:bg-primary y cubre ambos estados.
+
+   ¿Por que combinarlos?
+   Los usuarios de teclado (Tab) necesitan focus, los de mouse necesitan hover.
+   Combinarlos garantiza que ambos tengan los mismos estilos interactivos.
+*/
+@custom-variant hocus (&:hover, &:focus-visible);
+
+/* Variante: group-task-completed — se activa cuando un grupo padre
+   tiene la clase task-item--completed.
+
+   Usa el patron "group" de Tailwind para estilizar hijos
+   basandose en el estado del padre.
+
+   Uso: <article class="group/task task-item--completed">
+           <h3 class="group-task-completed:line-through">...</h3>
+         </article>
+*/
+@custom-variant group-task-completed {
+    :merge(.group\/task).task-item--completed & {
+        /* estilos del hijo cuando el padre esta completado */
+    }
+}
+
+/* Variante: theme-dark — version directa del dark mode
+   Alternativa a escribir selectores [data-theme="dark"] manualmente.
+   Uso: <div class="bg-surface theme-dark:bg-slate-800">
+*/
+@custom-variant theme-dark ([data-theme="dark"] &);
+
+/*
+  @source — Indicar que archivos escanear
+
+  Tailwind necesita saber donde buscar las clases que usas.
   Por defecto escanea archivos en el directorio del proyecto,
   pero como nuestra estructura tiene las vistas en app/views/,
-  le indicamos explícitamente qué carpetas escanear.
+  le indicamos explicitamente que carpetas escanear.
 
-  El patrón glob usa ** para cualquier subdirectorio (recursivo)
+  El patron glob usa ** para cualquier subdirectorio (recursivo)
   y *.php para cualquier archivo PHP.
 */
 @source "../../app/views/**/*.php";
 @source "../../public/**/*.php";
 
 /* ============================================
+   @keyframes — Definiciones de animaciones
+   ============================================
+   Los @keyframes definen los "pasos" de una animacion.
+   El @theme de arriba REFERENCIA estos keyframes por nombre.
+
+   ¿Por que separar @keyframes del @theme?
+   - @theme define CUANDO y COMO se aplica la animacion (duracion, easing)
+   - @keyframes define QUE cambia (propiedades CSS, valores)
+   Son dos responsabilidades diferentes.
+
+   Ejemplo:
+     @theme: --animate-slide-in-up: slideInUp 300ms ease-out backwards;
+                                    ^nombre   ^dur  ^easing ^fill-mode
+     @keyframes slideInUp { from { ... } to { ... } }
+                ^nombre    ^que cambia
+*/
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes scaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes fadeOut {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+}
+
+@keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+@keyframes bounceIn {
+    0%   { opacity: 0; transform: scale(0.8); }
+    60%  { opacity: 1; transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+@keyframes checkBounce {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.25); }
+    70%  { transform: scale(0.95); }
+    100% { transform: scale(1); }
+}
+
+@keyframes slideOutRight {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(30px);
+    }
+}
+
+/* ============================================
    Estilos base personalizados
    ============================================
-   @layer base permite añadir estilos al "reset" de Tailwind.
+   @layer base permite anadir estilos al "reset" de Tailwind.
    Se aplican a TODOS los elementos, como un CSS global.
 
    En Tailwind v4, las capas (layers) son:
-     1. base     → reset, tipografía base, estilos globales
-     2. components → clases reutilizables (@apply)
-     3. utilities  → clases utility (las que más usas)
+     1. base     -> reset, tipografia base, estilos globales
+     2. components -> clases reutilizables (@apply)
+     3. utilities  -> clases utility (las que mas usas)
 
    La cascada va: base < components < utilities
-   Así, una utility siempre gana sobre un componente. */
+   Asi, una utility siempre gana sobre un componente. */
 @layer base {
     body {
         font-family: var(--font-sans);
@@ -129,11 +424,15 @@
     }
 
     /* ============================================
-       Dark Mode — Variables sobreescritas
+       Dark Mode — Tokens sobreescritos
        ============================================
        Cuando el <html> tiene data-theme="dark", redefinimos los colores.
        Como todos los componentes usan var(--color-*), cambian automaticamente.
        No necesitamos duplicar reglas — solo redefinimos los valores.
+
+       Commit 34: Agregamos tokens de overlay y sombras mas fuertes.
+       En dark mode, las sombras necesitan ser mas pronunciadas porque
+       el contraste entre superficie y sombra es menor.
        ============================================ */
     [data-theme="dark"] {
         --color-primary: #818cf8;
@@ -141,10 +440,13 @@
         --color-primary-light: #312e81;
 
         --color-success: #34d399;
+        --color-success-dark: #10b981;
         --color-success-light: #064e3b;
         --color-warning: #fbbf24;
+        --color-warning-dark: #f59e0b;
         --color-warning-light: #78350f;
         --color-danger: #fca5a5;
+        --color-danger-dark: #ef4444;
         --color-danger-light: #7f1d1d;
 
         --color-bg: #0f172a;
@@ -153,40 +455,76 @@
         --color-text-light: #94a3b8;
         --color-border: #334155;
 
+        --color-overlay: rgba(0, 0, 0, 0.7);
+        --color-overlay-light: rgba(0, 0, 0, 0.4);
+
+        --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.2);
         --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
         --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
         --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3);
         --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.4), 0 4px 6px rgba(0, 0, 0, 0.3);
+        --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.5), 0 8px 10px rgba(0, 0, 0, 0.3);
+
+        /* Dark mode por componente:
+           Algunos componentes necesitan ajustes que no se resuelven
+           solo con el cambio de token. Definimos variables especificas
+           para ellos que pueden ser usadas en los componentes.
+
+           Ejemplo: los badges en dark mode necesitan texto claro
+           porque el fondo es oscuro. En light mode, el texto es oscuro
+           sobre fondo claro. La clase badge-success en el plugin
+           usa theme('colors.success-light') para el fondo, que aqui
+           cambia a #064e3b. Pero el texto necesita ser claro.
+        */
+        --color-badge-text-success: #6ee7b7;
+        --color-badge-text-warning: #fcd34d;
+        --color-badge-text-danger: #fca5a5;
+    }
+
+    /* Dark mode: badge text override
+       Los badges tienen texto oscuro en light mode (green-800, amber-800).
+       En dark mode, el fondo es oscuro y el texto debe ser claro.
+       Usamos selectores especificos para sobreescribir los colores.
+
+       ¿Por que no usar theme-dark: en el HTML?
+       Porque los badges ya tienen un color hardcoded en el plugin.
+       Es mas limpio sobreescribir aqui que cambiar todos los HTMLs.
+    */
+    [data-theme="dark"] .badge-success {
+        color: var(--color-badge-text-success, #6ee7b7);
+    }
+
+    [data-theme="dark"] .badge-warning {
+        color: var(--color-badge-text-warning, #fcd34d);
+    }
+
+    [data-theme="dark"] .badge-danger {
+        color: var(--color-badge-text-danger, #fca5a5);
     }
 }
 
 /* ============================================
    Componentes con @apply
    ============================================
-   @apply permite crear clases CSS usando utilities de Tailwind.
-   Es como copiar-pegar las utilities dentro de una clase.
+   Commit 34: Simplificamos esta seccion.
+   Muchos componentes ahora vienen del plugin (badge, form-input, nav-link).
+   Aqui solo quedan los que usan @apply de Tailwind.
 
-   ¿Cuándo usar @apply?
-   - Cuando un patrón se repite 3+ veces en tu HTML
-   - Para mantener el HTML legible (evitar 20 clases en un elemento)
+   ANTES del plugin (commit 33):
+     .tw-btn, .tw-btn-primary, .tw-card → definidos aqui con @apply
+     Badges, form inputs → inline en el HTML (larguisimo)
 
-   ¿Cuándo NO usar @apply?
-   - Para todo. Si usas @apply en todas partes, pierdes la ventaja
-     de utility-first. Úsalo con moderación.
+   DESPUES del plugin (commit 34):
+     .tw-btn, .tw-btn-primary, .tw-card → siguen aqui (usan @apply)
+     badge, form-input, nav-link → en el plugin (mas potentes)
 
-   Ejemplo sin @apply (en el HTML):
-     <button class="inline-flex items-center px-5 py-2.5 rounded font-semibold
-                     text-sm transition-all bg-primary text-white hover:bg-primary-dark">
-
-   Ejemplo con @apply (en el CSS):
-     .btn-primary { @apply inline-flex items-center px-5 py-2.5 ... }
-     <button class="btn-primary">
-
-   La regla: si un componente tiene más de ~8 utilities y se repite,
-   extráelo con @apply. Si no, déjalo inline.
+   ¿Por que no mover TODOS al plugin?
+   @apply es mas simple para componentes que solo combinan utilidades.
+   El plugin es mejor para familias de componentes con variaciones.
+   Usa la herramienta correcta para cada caso.
    ============================================ */
 @layer components {
-    /* Botón base — extraído porque se usa en muchos lugares */
+    /* Boton base — extraido porque se usa en muchos lugares */
     .tw-btn {
         @apply inline-flex items-center justify-center rounded font-semibold
                text-sm cursor-pointer transition-all;
@@ -203,7 +541,29 @@
         @apply bg-primary-dark;
     }
 
-    /* Card base — patrón repetido en stats, formulario, tareas */
+    /* Boton secundario — fondo transparente, borde del tema */
+    .tw-btn-secondary {
+        @apply inline-flex items-center justify-center rounded font-semibold
+               text-sm cursor-pointer transition-all bg-bg text-text border border-border;
+        padding: 0.6rem 1.25rem;
+    }
+
+    .tw-btn-secondary:hover {
+        @apply bg-border text-text;
+    }
+
+    /* Boton danger — para acciones destructivas */
+    .tw-btn-danger {
+        @apply inline-flex items-center justify-center rounded font-semibold
+               text-sm cursor-pointer transition-all bg-danger text-white border-none;
+        padding: 0.6rem 1.25rem;
+    }
+
+    .tw-btn-danger:hover {
+        @apply bg-danger-dark;
+    }
+
+    /* Card base — patron repetido en stats, formulario, tareas */
     .tw-card {
         @apply bg-surface rounded-lg shadow;
         padding: 1.5rem;
@@ -215,7 +575,7 @@
    ============================================
    Algunas clases son toggled por JavaScript (classList.add/remove).
    No podemos usar solo utilities inline porque JS necesita nombres
-   estables para añadir/quitar. Las definimos aquí con @apply.
+   estables para anadir/quitar. Las definimos aqui con @apply.
 
    Estas clases son el "puente" entre Tailwind y JS:
    el HTML usa utilities de Tailwind, pero JS manipula estas clases.
@@ -226,7 +586,7 @@
     @apply bg-primary text-white border-primary;
 }
 
-/* Ordenamiento activo — JS añade sort--active, sort--asc, sort--desc */
+/* Ordenamiento activo — JS anade sort--active, sort--asc, sort--desc */
 .sort-bar__btn.sort--active {
     @apply text-primary font-semibold;
 }
@@ -245,17 +605,6 @@
     pointer-events: none;
 }
 
-@keyframes slideOutRight {
-    from {
-        opacity: 1;
-        transform: translateX(0);
-    }
-    to {
-        opacity: 0;
-        transform: translateX(30px);
-    }
-}
-
 /* Pull-to-refresh indicator (creado por JS) */
 .pull-indicator {
     @apply flex justify-center items-center gap-2 text-sm font-semibold overflow-hidden;
@@ -269,11 +618,6 @@
 .pull-indicator__arrow {
     font-size: 1.2rem;
     transition: transform 200ms ease;
-}
-
-@keyframes spin {
-    from { transform: rotate(0deg); }
-    to   { transform: rotate(360deg); }
 }
 
 /* ResizeObserver: modo compacto para listas estrechas */
@@ -290,38 +634,16 @@
 }
 
 /* ============================================
-   Commit 33 — Transiciones avanzadas
+   Animaciones y micro-interacciones
    ============================================
-   Animaciones que hacen la app sentirse "viva":
-   - Skeleton loading: placeholder mientras carga
-   - Stagger: cada elemento aparece con delay incremental
-   - Checkbox bounce: micro-interaccion al completar tarea
-   - Ripple: efecto de onda al hacer click en botones
-   - Scale-in: efecto de "pop" al aparecer
-
-   ¿Por que animaciones?
-   - Feedback visual: el usuario sabe que algo paso
-   - Continuidad: las transiciones ayudan a seguir el flujo
-   - Profesionalismo: una app sin animaciones se siente "plana"
-
-   ¿Cuando NO animar?
-   - Si el usuario prefiere reduced-motion (accesibilidad)
-   - Si la animacion distrae mas de lo que ayuda
-   - Si ralentiza la interfaz (> 300ms para acciones frecuentes)
+   Estos estilos usan selectores especificos que no se pueden
+   reemplazar con utilidades de Tailwind. Los @keyframes estan
+   definidos arriba como tokens del @theme.
    ============================================ */
 
 /* -- Skeleton loading --
    Placeholder animado que se muestra mientras cargan los datos.
-   Es un rectangulo gris con un brillo que se mueve de izquierda a derecha.
-
-   ¿Por que skeleton y no un spinner?
-   - El skeleton muestra la FORMA del contenido que viene
-   - El usuario sabe que va a aparecer (reduce ansiedad)
-   - Se siente mas rapido que un spinner girando
-
-   Usa @keyframes shimmer para mover un gradiente linear.
-   background-size: 200% hace que el gradiente sea el doble de ancho,
-   y la animacion lo mueve de derecha a izquierda.
+   Usa el @keyframes shimmer definido arriba y referenciado en @theme.
 */
 .skeleton {
     background: linear-gradient(
@@ -335,66 +657,26 @@
     border-radius: var(--radius);
 }
 
-@keyframes shimmer {
-    0%   { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
-}
-
-/* -- Stagger slide-in --
-   Cada tarea aparece con un delay incremental (efecto cascada).
-   --delay es una CSS custom property definida por JS:
-     element.style.setProperty('--delay', '50ms')
-
-   animation-delay: var(--delay) hace que cada elemento espere
-   su turno antes de empezar la animacion.
-
-   animation-fill-mode: backwards mantiene opacity:0 ANTES de que
-   empiece la animacion (evita flash del contenido).
+/* -- Stagger slide-in (legacy) --
+   Mantenemos esta clase para compatibilidad con el JS existente.
+   En NUEVOS componentes, usa: class="animate-slide-in-up stagger-100"
+   (utilidades del plugin en vez de clases manuales).
 */
 .animate-slide-in {
-    animation: slideIn 300ms ease-out backwards;
+    animation: slideInUp 300ms ease-out backwards;
     animation-delay: var(--delay, 0ms);
 }
 
-@keyframes slideIn {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* -- Scale-in (pop) --
-   Efecto de "aparecer con rebote" para elementos nuevos.
-   Usado cuando se crea una tarea nueva.
+/* -- Scale-in (legacy) --
+   Misma logica: mantenemos para compatibilidad, preferir animate-scale-in.
 */
 .animate-scale-in {
     animation: scaleIn 300ms ease-out backwards;
     animation-delay: var(--delay, 0ms);
 }
 
-@keyframes scaleIn {
-    from {
-        opacity: 0;
-        transform: scale(0.9);
-    }
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
-
 /* -- Checkbox bounce --
    Micro-interaccion cuando se marca una tarea como completada.
-   El checkmark "rebota" brevemente para dar feedback visual.
-
-   ¿Que es una micro-interaccion?
-   Una animacion muy corta (< 300ms) que responde a una accion del usuario.
-   Ejemplos: like de Instagram (corazon que crece), toggle de switch, etc.
-   Son sutiles pero hacen la app sentirse mas "responsive".
 */
 .task-item__checkmark:active {
     transform: scale(0.85);
@@ -403,13 +685,6 @@
 .task-item__checkbox:checked + .task-item__checkmark {
     @apply bg-success border-success;
     animation: checkBounce 300ms ease-out;
-}
-
-@keyframes checkBounce {
-    0%   { transform: scale(1); }
-    40%  { transform: scale(1.25); }
-    70%  { transform: scale(0.95); }
-    100% { transform: scale(1); }
 }
 
 .task-item__checkbox:checked + .task-item__checkmark::after {
@@ -430,15 +705,6 @@
 
 /* -- Ripple effect --
    Efecto de onda al hacer click en botones (Material Design).
-   Un circulo se expande desde el punto de click.
-
-   Implementacion CSS pura:
-   Usamos ::after como pseudo-elemento que se escala de 0 a 1.
-   :active dispara la animacion al hacer click.
-
-   La version completa necesitaria JS para posicionar el ripple
-   en el punto exacto del click, pero esta version CSS es suficiente
-   y no necesita JavaScript.
 */
 .tw-btn-primary {
     position: relative;
@@ -462,11 +728,10 @@
     transition: transform 0ms, opacity 0ms;
 }
 
-/* -- Stats card hover --
-   Animacion sutil al pasar el mouse sobre las cards de estadisticas.
-*/
+/* -- Stats card hover -- */
 .stats__card-animated {
-    transition: transform 200ms ease, box-shadow 200ms ease;
+    transition: transform 200ms var(--transition-timing-function-snappy),
+                box-shadow 200ms var(--transition-timing-function-snappy);
 }
 
 .stats__card-animated:hover {
@@ -477,18 +742,9 @@
 /* ============================================
    Accesibilidad: prefers-reduced-motion
    ============================================
-   Algunas personas tienen sensibilidad al movimiento (vertigo,
-   nauseas, migranas). Los sistemas operativos permiten activar
-   "reducir movimiento" en las preferencias de accesibilidad.
-
+   Algunas personas tienen sensibilidad al movimiento.
    prefers-reduced-motion: reduce se activa cuando el usuario
-   tiene esa preferencia. Desactivamos TODAS las animaciones:
-   - animation-duration: 0.01ms → la animacion termina instantaneamente
-   - transition-duration: 0.01ms → las transiciones son instantaneas
-   - scroll-behavior: auto → scroll sin suavizado
-
-   No usamos 0ms porque algunos navegadores ignoran 0ms.
-   0.01ms es tan rapido que es imperceptible pero se procesa.
+   tiene esa preferencia en su SO.
 
    IMPORTANTE: esto no es opcional. Es un requisito de accesibilidad
    (WCAG 2.1, criterio 2.3.3). Si tu app tiene animaciones,

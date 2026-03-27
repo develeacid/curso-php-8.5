@@ -23,31 +23,38 @@
 
     <form method="POST" action="?action=create" class="flex flex-col gap-4">
         <?= csrfField() ?>
+        <!--
+            Formulario con componentes del plugin (Commit 34):
+              form-label:    estilo centralizado para labels
+              form-input:    estilo centralizado para inputs
+              form-textarea: extiende form-input con resize y min-height
+              tw-btn-secondary: boton secundario del @layer components
+        -->
         <div class="flex flex-col gap-1">
-            <label for="title" class="text-sm font-semibold text-text">Titulo</label>
+            <label for="title" class="form-label">Titulo</label>
             <input
                 type="text"
                 id="title"
                 name="title"
-                class="px-3 py-2.5 border border-border rounded bg-surface text-text text-base font-sans focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+                class="form-input"
                 placeholder="Escribe el titulo de la tarea..."
                 value="<?= $title ?>"
                 required
             >
         </div>
         <div class="flex flex-col gap-1">
-            <label for="description" class="text-sm font-semibold text-text">Descripcion</label>
+            <label for="description" class="form-label">Descripcion</label>
             <textarea
                 id="description"
                 name="description"
-                class="px-3 py-2.5 border border-border rounded bg-surface text-text text-base font-sans resize-y min-h-15 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors"
+                class="form-input form-textarea"
                 placeholder="Descripcion opcional..."
                 rows="3"
             ><?= $description ?></textarea>
         </div>
         <div class="flex flex-wrap gap-2 pt-1">
             <button type="submit" class="tw-btn-primary">Crear tarea</button>
-            <a href="/?action=index" class="inline-flex items-center justify-center rounded font-semibold text-sm cursor-pointer transition-all px-5 py-2.5 bg-bg text-text border border-border hover:bg-border no-underline">Cancelar</a>
+            <a href="/?action=index" class="tw-btn-secondary no-underline">Cancelar</a>
         </div>
     </form>
 </section>
